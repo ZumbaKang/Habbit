@@ -1,0 +1,29 @@
+name: habbit
+description: Rabbit-themed habit tracker with carrot rewards and cloud sync.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  firebase_core: ^4.12.1
+  firebase_auth: ^6.5.6
+  cloud_firestore: ^6.7.1
+  flutter_riverpod: ^3.3.2
+  go_router: ^17.0.0
+  google_fonts: ^6.3.2
+  intl: ^0.20.2
+  uuid: ^4.6.0
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

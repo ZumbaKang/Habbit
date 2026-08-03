@@ -164,6 +164,14 @@ class FirestoreHabbitRepository implements HabbitRepository {
   }
 
   @override
+  Future<void> updateDay(DayLog day) async {
+    await _daysRef.doc(day.dayKey).set(
+          day.copyWith(updatedAt: DateTime.now()).toJson(),
+          SetOptions(merge: true),
+        );
+  }
+
+  @override
   Future<void> updateProfile(UserProfile profile) async {
     await _userRef.set(profile.toJson(), SetOptions(merge: true));
   }

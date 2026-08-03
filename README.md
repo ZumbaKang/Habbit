@@ -2,15 +2,17 @@
 
 Rabbit-themed habit tracker for iOS and Android. Complete habits to earn carrots, then feed your companion. Built with Flutter + optional Firebase cloud sync on the free tier.
 
-## Features (MVP)
+## Features
 
 - Create, edit, and archive habits (daily or selected weekdays)
-- Today checklist with completion toggles
-- Streaks on the Habits tab
-- Carrot rewards (+1 per habit completion per day)
-- Rabbit companion with hunger/happiness and feed action (3 carrots)
-- Anonymous Firebase Auth + Firestore sync when configured
-- Local-only mode when Firebase is not configured
+- Today checklist with completion toggles and streaks
+- Carrot rewards (+1 per habit completion; perfect-day bonus)
+- Rabbit companion with hunger/happiness, feed action, and growth stages
+- **Quests tab**: rotating daily challenges, weekly challenges, seasonal arcs
+- **10k steps** daily goal with quick logging (watch/phone/manual)
+- Streak shields (buy with carrots, protect a missed day)
+- Comeback bonus after 2+ quiet days
+- Anonymous Firebase Auth + Firestore sync when configured (local fallback otherwise)
 
 ## Run locally
 
@@ -73,7 +75,13 @@ flutter test
 | Action | Effect |
 | --- | --- |
 | Complete habit today | +1 carrot (once per habit per day) |
+| Perfect day (all habits) | +2 bonus carrots |
 | Uncomplete habit today | −1 carrot |
-| Feed rabbit | −3 carrots, less hunger, more happiness |
+| Feed rabbit | −3 carrots, less hunger, more happiness, +1 growth feed |
+| Claim quest | Bonus carrots from the challenge card |
+| Buy streak shield | −8 carrots, +1 shield |
+| Comeback (2+ days away) | +3 carrots |
 
 Hunger slowly rises and happiness slowly falls over time until the next feed.
+
+Rabbit stages by total feeds: Hatchling (0) → Youngster (3) → Meadow Rabbit (10) → Legend Hopper (25).

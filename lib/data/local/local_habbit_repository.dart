@@ -173,6 +173,13 @@ class LocalHabbitRepository implements HabbitRepository {
   }
 
   @override
+  Future<void> updateDay(DayLog day) async {
+    _days[day.dayKey] = day.copyWith(updatedAt: DateTime.now());
+    await _persist();
+    _emitDay(day.dayKey);
+  }
+
+  @override
   Future<void> updateProfile(UserProfile profile) async {
     _profile = profile;
     await _persist();

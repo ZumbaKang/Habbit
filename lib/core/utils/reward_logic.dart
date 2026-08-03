@@ -57,6 +57,32 @@ UserProfile feedRabbit(UserProfile profile, DateTime now) {
     rabbitHunger: clampStat(drifted.rabbitHunger - AppConstants.feedHungerRelief),
     rabbitHappiness: clampStat(drifted.rabbitHappiness + AppConstants.feedHappinessBoost),
     rabbitLastFedAt: now,
+    totalFeeds: drifted.totalFeeds + 1,
+  );
+}
+
+UserProfile buyStreakShield(UserProfile profile) {
+  if (profile.carrots < AppConstants.streakShieldCost) {
+    throw StateError('Not enough carrots');
+  }
+  return profile.copyWith(
+    carrots: profile.carrots - AppConstants.streakShieldCost,
+    streakShields: profile.streakShields + 1,
+  );
+}
+
+UserProfile claimCarrotReward({
+  required UserProfile profile,
+  required String rewardId,
+  required int amount,
+}) {
+  if (profile.hasClaimed(rewardId)) {
+    throw StateError('Reward already claimed');
+  }
+  final claims = Map<String, bool>.from(profile.claimedRewards)..[rewardId] = true;
+  return profile.copyWith(
+    carrots: clampCarrots(profile.carrots + amount),
+    claimedRewards: claims,
   );
 }
 

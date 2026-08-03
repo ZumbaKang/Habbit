@@ -38,8 +38,22 @@ class SettingsScreen extends ConsumerWidget {
               title: 'Carrot rules',
               child: Text(
                 'Complete a habit once per day to earn ${AppConstants.carrotsPerCompletion} carrot. '
-                'Feeding your rabbit costs ${AppConstants.feedCost} carrots and boosts happiness '
-                'while easing hunger.',
+                'Perfect days grant +${AppConstants.perfectDayBonus}. '
+                'Feeding costs ${AppConstants.feedCost}. '
+                'Streak shields cost ${AppConstants.streakShieldCost}. '
+                'Come back after 2+ quiet days for +${AppConstants.comebackBonus}. '
+                'Quests pay bonus carrots when claimed.',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: HabbitColors.inkMuted,
+                    ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Hooks that keep you hopping',
+              child: Text(
+                'Daily / weekly / seasonal challenges, a loud 10k-step target, rabbit growth stages, '
+                'and streak shields are designed to make missing a day feel costly — and returning feel rewarding.',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: HabbitColors.inkMuted,
                     ),

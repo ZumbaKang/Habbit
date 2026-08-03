@@ -27,6 +27,11 @@ class MainShell extends StatelessWidget {
             label: 'Today',
           ),
           NavigationDestination(
+            icon: Icon(Icons.flag_outlined),
+            selectedIcon: Icon(Icons.flag_rounded),
+            label: 'Quests',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.cruelty_free_outlined),
             selectedIcon: Icon(Icons.cruelty_free),
             label: 'Rabbit',

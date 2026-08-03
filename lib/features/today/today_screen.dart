@@ -37,9 +37,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 
   Future<void> _toggle(Habit habit, bool wasCompleted) async {
-    await ref.read(habitControllerProvider).toggleToday(habit);
+    final bonus = await ref.read(habitControllerProvider).toggleToday(habit);
+    ref.invalidate(challengeBoardProvider);
     if (!wasCompleted) {
-      setState(() => _rewardHint = '+1 carrot');
+      setState(() => _rewardHint = bonus ?? '+1 carrot');
       await _carrotPop.forward(from: 0);
       if (mounted) setState(() => _rewardHint = null);
     }

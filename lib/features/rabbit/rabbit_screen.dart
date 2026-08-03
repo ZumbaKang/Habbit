@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/challenge_logic.dart';
 import '../../core/utils/reward_logic.dart';
 import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
 import '../../core/widgets/rabbit_avatar.dart';
+import '../../data/models/challenge.dart';
 import '../../data/providers.dart';
 
 class RabbitScreen extends ConsumerStatefulWidget {
@@ -51,6 +53,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
           error: (e, _) => Center(child: Text('$e')),
           data: (profile) {
             final mood = rabbitMoodLabel(profile.rabbitHunger, profile.rabbitHappiness);
+            final stage = rabbitStageForFeeds(profile.totalFeeds);
             final happy = profile.rabbitHappiness >= 45 && profile.rabbitHunger < 70;
             final canFeed = profile.carrots >= AppConstants.feedCost;
 
@@ -74,7 +77,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your meadow companion',
+                    '${stage.label} · ${profile.totalFeeds} feeds',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: HabbitColors.inkMuted,
                         ),
@@ -82,7 +85,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                   const Spacer(),
                   Center(
                     child: RabbitAvatar(
-                      size: 240,
+                      size: 240 * stage.avatarScale,
                       happy: happy,
                       bounce: _bounce,
                     ),
@@ -92,6 +95,14 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                     mood,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    stage.blurb,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: HabbitColors.inkMuted,
+                        ),
                   ),
                   const SizedBox(height: 20),
                   _StatBar(
@@ -120,7 +131,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Finish habits to grow carrots, then keep your rabbit cozy.',
+                    'Grow through stages by feeding — Hatchling → Youngster → Meadow → Legend.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: HabbitColors.inkMuted,

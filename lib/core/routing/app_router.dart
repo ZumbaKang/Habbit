@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/challenges/challenges_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/rabbit/rabbit_screen.dart';
@@ -34,6 +35,16 @@ GoRouter createRouter(SharedPreferences prefs) {
                 path: '/today',
                 pageBuilder: (context, state) => const NoTransitionPage(
                   child: TodayScreen(),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/quests',
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: ChallengesScreen(),
                 ),
               ),
             ],

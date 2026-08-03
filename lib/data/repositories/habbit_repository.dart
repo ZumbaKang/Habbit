@@ -23,6 +23,7 @@ abstract class HabbitRepository {
     required int carrotDelta,
   });
 
+  Future<void> updateDay(DayLog day);
   Future<void> updateProfile(UserProfile profile);
 
   bool get usesCloud;

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/challenge_logic.dart';
 import '../../core/utils/reward_logic.dart';
+import '../../core/utils/rpg_logic.dart';
 import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
 import '../../core/widgets/rabbit_avatar.dart';
 import '../../data/models/challenge.dart';
+import '../../data/models/rabbit.dart';
 import '../../data/providers.dart';
 
 class RabbitScreen extends ConsumerStatefulWidget {
@@ -45,6 +48,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(profileProvider);
+    final rabbitAsync = ref.watch(activeRabbitProvider);
 
     return MeadowBackground(
       child: SafeArea(
@@ -56,89 +60,96 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
             final stage = rabbitStageForFeeds(profile.totalFeeds);
             final happy = profile.rabbitHappiness >= 45 && profile.rabbitHunger < 70;
             final canFeed = profile.carrots >= AppConstants.feedCost;
+            final rabbit = rabbitAsync.asData?.value;
 
-            return Padding(
+            return ListView(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Habbit',
-                          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                color: HabbitColors.meadowDeep,
-                              ),
-                        ),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rabbit?.name ?? 'Habbit',
+                        style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                              color: HabbitColors.meadowDeep,
+                            ),
                       ),
-                      CarrotChip(count: profile.carrots),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${stage.label} · ${profile.totalFeeds} feeds',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: HabbitColors.inkMuted,
-                        ),
-                  ),
-                  const Spacer(),
-                  Center(
-                    child: RabbitAvatar(
-                      size: 240 * stage.avatarScale,
-                      happy: happy,
-                      bounce: _bounce,
                     ),
+                    CarrotChip(count: profile.carrots),
+                  ],
+                ),
+                Text(
+                  '${stage.label} · Lv ${rabbit?.level ?? 1} · Gen ${rabbit?.generation ?? 1}',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: HabbitColors.inkMuted,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: RabbitAvatar(
+                    size: 200 * stage.avatarScale,
+                    happy: happy,
+                    bounce: _bounce,
+                    loadout: rabbit?.loadout ?? const RabbitLoadout(),
                   ),
-                  const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  mood,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                if (rabbit != null) ...[
+                  const SizedBox(height: 6),
                   Text(
-                    mood,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    stage.blurb,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: HabbitColors.inkMuted,
-                        ),
-                  ),
-                  const SizedBox(height: 20),
-                  _StatBar(
-                    label: 'Hunger',
-                    value: profile.rabbitHunger / 100,
-                    color: HabbitColors.carrot,
-                  ),
-                  const SizedBox(height: 10),
-                  _StatBar(
-                    label: 'Happiness',
-                    value: profile.rabbitHappiness / 100,
-                    color: HabbitColors.meadow,
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: canFeed && !_feeding ? _feed : null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HabbitColors.carrot,
-                      disabledBackgroundColor: HabbitColors.carrot.withValues(alpha: 0.35),
-                    ),
-                    child: Text(
-                      _feeding
-                          ? 'Feeding…'
-                          : 'Feed rabbit (${AppConstants.feedCost} carrots)',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Grow through stages by feeding — Hatchling → Youngster → Meadow → Legend.',
+                    'XP ${rabbit.xp}/${xpToNextLevel(rabbit.level)}',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: HabbitColors.inkMuted,
                         ),
                   ),
+                  const SizedBox(height: 14),
+                  _StatGrid(stats: rabbit.stats),
                 ],
-              ),
+                const SizedBox(height: 14),
+                _CareBar(label: 'Hunger', value: profile.rabbitHunger / 100, color: HabbitColors.carrot),
+                const SizedBox(height: 8),
+                _CareBar(label: 'Happiness', value: profile.rabbitHappiness / 100, color: HabbitColors.meadow),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: canFeed && !_feeding ? _feed : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HabbitColors.carrot,
+                    disabledBackgroundColor: HabbitColors.carrot.withValues(alpha: 0.35),
+                  ),
+                  child: Text(
+                    _feeding ? 'Feeding…' : 'Feed rabbit (${AppConstants.feedCost} carrots)',
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text('Play', style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 8),
+                _HubButton(
+                  title: 'Carrot Store',
+                  subtitle: 'Customize fur, hats, and accessories',
+                  onTap: () => context.push('/rabbit/store'),
+                ),
+                _HubButton(
+                  title: 'Adventures',
+                  subtitle: 'Earn loot and XP with Power & Speed',
+                  onTap: () => context.push('/rabbit/adventures'),
+                ),
+                _HubButton(
+                  title: 'Meadow Meet',
+                  subtitle: 'Date NPCs and breed new rabbits',
+                  onTap: () => context.push('/rabbit/dating'),
+                ),
+                _HubButton(
+                  title: 'Arena PvP',
+                  subtitle: 'Publish your fighter and challenge others',
+                  onTap: () => context.push('/rabbit/arena'),
+                ),
+              ],
             );
           },
         ),
@@ -147,13 +158,44 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
   }
 }
 
-class _StatBar extends StatelessWidget {
-  const _StatBar({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+class _StatGrid extends StatelessWidget {
+  const _StatGrid({required this.stats});
+  final RabbitStats stats;
 
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String label, int value) {
+      return Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              Text('$value', style: Theme.of(context).textTheme.titleLarge),
+              Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        cell('Power', stats.power),
+        cell('Speed', stats.speed),
+        cell('Charm', stats.charm),
+        cell('Luck', stats.luck),
+      ],
+    );
+  }
+}
+
+class _CareBar extends StatelessWidget {
+  const _CareBar({required this.label, required this.value, required this.color});
   final String label;
   final double value;
   final Color color;
@@ -181,6 +223,55 @@ class _StatBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HubButton extends StatelessWidget {
+  const _HubButton({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.68),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: HabbitColors.inkMuted,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

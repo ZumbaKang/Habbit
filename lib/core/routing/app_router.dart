@@ -4,7 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/challenges/challenges_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/rabbit/adventure_screen.dart';
+import '../../features/rabbit/arena_screen.dart';
+import '../../features/rabbit/dating_screen.dart';
 import '../../features/rabbit/rabbit_screen.dart';
+import '../../features/rabbit/store_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/today/today_screen.dart';
@@ -56,6 +60,24 @@ GoRouter createRouter(SharedPreferences prefs) {
                 pageBuilder: (context, state) => const NoTransitionPage(
                   child: RabbitScreen(),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'store',
+                    builder: (context, state) => const StoreScreen(),
+                  ),
+                  GoRoute(
+                    path: 'adventures',
+                    builder: (context, state) => const AdventureScreen(),
+                  ),
+                  GoRoute(
+                    path: 'dating',
+                    builder: (context, state) => const DatingScreen(),
+                  ),
+                  GoRoute(
+                    path: 'arena',
+                    builder: (context, state) => const ArenaScreen(),
+                  ),
+                ],
               ),
             ],
           ),

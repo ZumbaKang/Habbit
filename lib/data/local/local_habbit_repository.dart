@@ -6,8 +6,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/reward_logic.dart';
+import '../../core/utils/rpg_logic.dart';
 import '../models/day_log.dart';
 import '../models/habit.dart';
+import '../models/rabbit.dart';
 import '../models/user_profile.dart';
 import '../repositories/habbit_repository.dart';
 
@@ -22,9 +24,13 @@ class LocalHabbitRepository implements HabbitRepository {
   late UserProfile _profile;
   final Map<String, Habit> _habits = {};
   final Map<String, DayLog> _days = {};
+  final Map<String, Rabbit> _rabbits = {};
+  final Map<String, ArenaFighter> _arena = {};
 
   final _profileController = StreamController<UserProfile>.broadcast();
   final _habitsController = StreamController<List<Habit>>.broadcast();
+  final _rabbitsController = StreamController<List<Rabbit>>.broadcast();
+  final _activeRabbitController = StreamController<Rabbit?>.broadcast();
   final _dayControllers = <String, StreamController<DayLog>>{};
 
   @override
@@ -32,6 +38,18 @@ class LocalHabbitRepository implements HabbitRepository {
 
   @override
   String get uid => _profile.uid;
+
+  void _ensureStarterRabbit() {
+    if (_rabbits.isNotEmpty) {
+      _profile = _profile.copyWith(
+        activeRabbitId: _profile.activeRabbitId ?? _rabbits.keys.first,
+      );
+      return;
+    }
+    final id = _uuid.v4();
+    _rabbits[id] = Rabbit.starter(id: id);
+    _profile = _profile.copyWith(activeRabbitId: id);
+  }
 
   void _load() {
     final raw = _prefs.getString(AppConstants.prefsDataKey);
@@ -41,6 +59,7 @@ class LocalHabbitRepository implements HabbitRepository {
 
     if (raw == null) {
       _profile = UserProfile(uid: uid, createdAt: DateTime.now());
+      _ensureStarterRabbit();
       _persist();
       return;
     }
@@ -55,6 +74,15 @@ class LocalHabbitRepository implements HabbitRepository {
     days.forEach((key, value) {
       _days[key] = DayLog.fromJson(key, (value as Map).cast<String, dynamic>());
     });
+    final rabbits = (map['rabbits'] as Map?)?.cast<String, dynamic>() ?? {};
+    rabbits.forEach((id, value) {
+      _rabbits[id] = Rabbit.fromJson(id, (value as Map).cast<String, dynamic>());
+    });
+    final arena = (map['arena'] as Map?)?.cast<String, dynamic>() ?? {};
+    arena.forEach((id, value) {
+      _arena[id] = ArenaFighter.fromJson((value as Map).cast<String, dynamic>());
+    });
+    _ensureStarterRabbit();
   }
 
   Future<void> _persist() async {
@@ -62,6 +90,8 @@ class LocalHabbitRepository implements HabbitRepository {
       'profile': _profile.toJson(),
       'habits': _habits.map((k, v) => MapEntry(k, v.toJson())),
       'days': _days.map((k, v) => MapEntry(k, v.toJson())),
+      'rabbits': _rabbits.map((k, v) => MapEntry(k, v.toJson())),
+      'arena': _arena.map((k, v) => MapEntry(k, v.toJson())),
     };
     await _prefs.setString(AppConstants.prefsDataKey, jsonEncode(payload));
   }
@@ -72,8 +102,25 @@ class LocalHabbitRepository implements HabbitRepository {
     return list;
   }
 
+  List<Rabbit> _rabbitList() {
+    final list = _rabbits.values.toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return list;
+  }
+
+  Rabbit? _active() {
+    final id = _profile.activeRabbitId;
+    if (id != null && _rabbits.containsKey(id)) return _rabbits[id];
+    return _rabbits.values.isEmpty ? null : _rabbits.values.first;
+  }
+
   void _emitProfile() => _profileController.add(_profile);
   void _emitHabits() => _habitsController.add(_sortedHabits());
+  void _emitRabbits() {
+    _rabbitsController.add(_rabbitList());
+    _activeRabbitController.add(_active());
+  }
+
   void _emitDay(String dayKey) {
     final log = _days[dayKey] ?? DayLog(dayKey: dayKey, completions: {});
     _dayControllers[dayKey]?.add(log);
@@ -92,6 +139,18 @@ class LocalHabbitRepository implements HabbitRepository {
   }
 
   @override
+  Stream<List<Rabbit>> watchRabbits() {
+    scheduleMicrotask(_emitRabbits);
+    return _rabbitsController.stream;
+  }
+
+  @override
+  Stream<Rabbit?> watchActiveRabbit() {
+    scheduleMicrotask(_emitRabbits);
+    return _activeRabbitController.stream;
+  }
+
+  @override
   Stream<DayLog> watchDay(String dayKey) {
     final controller = _dayControllers.putIfAbsent(
       dayKey,
@@ -106,6 +165,15 @@ class LocalHabbitRepository implements HabbitRepository {
 
   @override
   Future<List<Habit>> getHabits() async => _sortedHabits();
+
+  @override
+  Future<List<Rabbit>> getRabbits() async => _rabbitList();
+
+  @override
+  Future<Rabbit> getActiveRabbit() async {
+    _ensureStarterRabbit();
+    return _active()!;
+  }
 
   @override
   Future<DayLog> getDay(String dayKey) async =>
@@ -184,5 +252,42 @@ class LocalHabbitRepository implements HabbitRepository {
     _profile = profile;
     await _persist();
     _emitProfile();
+    _emitRabbits();
+  }
+
+  @override
+  Future<void> upsertRabbit(Rabbit rabbit) async {
+    _rabbits[rabbit.id] = rabbit;
+    await _persist();
+    _emitRabbits();
+  }
+
+  @override
+  Future<void> setActiveRabbit(String rabbitId) async {
+    if (!_rabbits.containsKey(rabbitId)) return;
+    _profile = _profile.copyWith(activeRabbitId: rabbitId);
+    await _persist();
+    _emitProfile();
+    _emitRabbits();
+  }
+
+  @override
+  Future<void> publishArenaFighter(ArenaFighter fighter) async {
+    _arena[fighter.uid] = fighter;
+    await _persist();
+  }
+
+  @override
+  Future<List<ArenaFighter>> fetchArenaOpponents({
+    required String excludeUid,
+    int limit = 8,
+  }) async {
+    final list = _arena.values.where((f) => f.uid != excludeUid).toList();
+    if (list.isEmpty) {
+      final rabbit = await getActiveRabbit();
+      return fallbackNpcOpponents(rabbit, _profile.arenaRating);
+    }
+    list.shuffle();
+    return list.take(limit).toList();
   }
 }

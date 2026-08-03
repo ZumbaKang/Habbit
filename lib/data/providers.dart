@@ -1,19 +1,27 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/utils/challenge_logic.dart';
 import '../core/utils/day_keys.dart';
 import '../core/utils/reward_logic.dart' as rewards;
+import '../core/utils/rpg_logic.dart' as rpg;
 import 'firebase/firebase_bootstrap.dart';
 import 'local/local_habbit_repository.dart';
 import 'models/challenge.dart';
 import 'models/day_log.dart';
 import 'models/habit.dart';
+import 'models/rabbit.dart';
 import 'models/user_profile.dart';
 import 'repositories/firestore_habbit_repository.dart';
 import 'repositories/habbit_repository.dart';
+import 'rpg/adventure_catalog.dart';
+import 'rpg/cosmetics_catalog.dart';
+import 'rpg/dating_catalog.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden');
@@ -80,6 +88,14 @@ final todayHabitsProvider = Provider<AsyncValue<List<Habit>>>((ref) {
 final rabbitStageProvider = Provider<AsyncValue<RabbitStage>>((ref) {
   final profile = ref.watch(profileProvider);
   return profile.whenData((p) => rabbitStageForFeeds(p.totalFeeds));
+});
+
+final rabbitsProvider = StreamProvider<List<Rabbit>>((ref) {
+  return ref.watch(repositoryProvider).watchRabbits();
+});
+
+final activeRabbitProvider = StreamProvider<Rabbit?>((ref) {
+  return ref.watch(repositoryProvider).watchActiveRabbit();
 });
 
 final challengeBoardProvider = FutureProvider<List<ChallengeInstance>>((ref) async {
@@ -179,6 +195,9 @@ class HabitController {
       await _repo.updateProfile(next);
       final day = await _repo.getDay(key);
       await _repo.updateDay(day.copyWith(fedRabbit: true));
+      // Tiny care XP so feeding still grows the RPG rabbit.
+      final rabbit = await _repo.getActiveRabbit();
+      await _repo.upsertRabbit(rpg.applyXp(rabbit, 4));
       _ref.invalidate(challengeBoardProvider);
       return true;
     } on StateError {
@@ -261,6 +280,109 @@ class HabitController {
 }
 
 final habitControllerProvider = Provider<HabitController>((ref) => HabitController(ref));
+
+class RpgController {
+  RpgController(this._ref);
+
+  final Ref _ref;
+  final _uuid = const Uuid();
+  final _rng = Random();
+
+  HabbitRepository get _repo => _ref.read(repositoryProvider);
+
+  Future<String> buyAndMaybeEquip(CosmeticItem item, {bool equip = true}) async {
+    final profile = await _repo.getProfile();
+    final rabbit = await _repo.getActiveRabbit();
+    final bought = rpg.buyCosmetic(profile: profile, rabbit: rabbit, item: item);
+    var nextRabbit = bought.rabbit;
+    if (equip) {
+      nextRabbit = rpg.equipCosmetic(nextRabbit, item);
+    }
+    await _repo.updateProfile(bought.profile);
+    await _repo.upsertRabbit(nextRabbit);
+    return 'Got ${item.name}!';
+  }
+
+  Future<String> equipOwned(CosmeticItem item) async {
+    final rabbit = await _repo.getActiveRabbit();
+    final next = rpg.equipCosmetic(rabbit, item);
+    await _repo.upsertRabbit(next);
+    return 'Equipped ${item.name}';
+  }
+
+  Future<String> runAdventure(AdventureDefinition adventure) async {
+    final profile = await _repo.getProfile();
+    final rabbit = await _repo.getActiveRabbit();
+    final outcome = rpg.resolveAdventure(
+      profile: profile,
+      rabbit: rabbit,
+      adventure: adventure,
+      rng: _rng,
+    );
+    await _repo.updateProfile(outcome.profile.copyWith(clearAdventure: true));
+    await _repo.upsertRabbit(outcome.rabbit);
+    await _publishArena(outcome.profile, outcome.rabbit);
+    return outcome.summary;
+  }
+
+  Future<String> goOnDate(SuitorProfile suitor) async {
+    final profile = await _repo.getProfile();
+    final rabbit = await _repo.getActiveRabbit();
+    final outcome = rpg.tryDate(
+      profile: profile,
+      rabbit: rabbit,
+      suitor: suitor,
+      offspringId: _uuid.v4(),
+      rng: _rng,
+    );
+    await _repo.updateProfile(outcome.profile);
+    await _repo.upsertRabbit(outcome.rabbit);
+    if (outcome.offspring != null) {
+      await _repo.upsertRabbit(outcome.offspring!);
+    }
+    return outcome.summary;
+  }
+
+  Future<String> fight(ArenaFighter opponent) async {
+    final profile = await _repo.getProfile();
+    final rabbit = await _repo.getActiveRabbit();
+    final outcome = rpg.resolvePvp(
+      profile: profile,
+      rabbit: rabbit,
+      opponent: opponent,
+      rng: _rng,
+    );
+    await _repo.updateProfile(outcome.profile);
+    await _repo.upsertRabbit(outcome.rabbit);
+    await _publishArena(outcome.profile, outcome.rabbit);
+    return outcome.summary;
+  }
+
+  Future<void> setActiveRabbit(String id) => _repo.setActiveRabbit(id);
+
+  Future<List<ArenaFighter>> opponents() async {
+    final profile = await _repo.getProfile();
+    final rabbit = await _repo.getActiveRabbit();
+    await _publishArena(profile, rabbit);
+    return _repo.fetchArenaOpponents(excludeUid: profile.uid);
+  }
+
+  Future<void> _publishArena(UserProfile profile, Rabbit rabbit) async {
+    await _repo.publishArenaFighter(
+      ArenaFighter(
+        uid: profile.uid,
+        rabbitId: rabbit.id,
+        name: rabbit.name,
+        stats: rabbit.stats,
+        loadout: rabbit.loadout,
+        level: rabbit.level,
+        rating: profile.arenaRating,
+      ),
+    );
+  }
+}
+
+final rpgControllerProvider = Provider<RpgController>((ref) => RpgController(ref));
 
 final streakProvider = FutureProvider.family<int, Habit>((ref, habit) async {
   final repo = ref.watch(repositoryProvider);

@@ -25,12 +25,13 @@ service cloud.firestore {
     }
     match /users/{userId} {
       allow read, write: if isOwner(userId);
-      match /habits/{habitId} {
-        allow read, write: if isOwner(userId);
-      }
-      match /days/{dayId} {
-        allow read, write: if isOwner(userId);
-      }
+      match /habits/{habitId} { allow read, write: if isOwner(userId); }
+      match /days/{dayId} { allow read, write: if isOwner(userId); }
+      match /rabbits/{rabbitId} { allow read, write: if isOwner(userId); }
+    }
+    match /arena/{fighterId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == fighterId;
     }
   }
 }

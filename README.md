@@ -8,11 +8,15 @@ Rabbit-themed habit tracker for iOS and Android. Complete habits to earn carrots
 - Today checklist with completion toggles and streaks
 - Carrot rewards (+1 per habit completion; perfect-day bonus)
 - Rabbit companion with hunger/happiness, feed action, and growth stages
-- **Quests tab**: rotating daily challenges, weekly challenges, seasonal arcs
-- **10k steps** daily goal with quick logging (watch/phone/manual)
-- Streak shields (buy with carrots, protect a missed day)
-- Comeback bonus after 2+ quiet days
-- Anonymous Firebase Auth + Firestore sync when configured (local fallback otherwise)
+- **RPG layer**: Power / Speed / Charm / Luck, levels, XP
+- **Carrot Store**: buy and equip fur, hats, accessories
+- **Adventures**: spend carrots for loot + XP
+- **Meadow Meet**: date NPC suitors and breed new rabbits
+- **Arena PvP**: publish your rabbit and fight other players (NPC fallback)
+- **Quests tab**: rotating daily / weekly / seasonal challenges
+- **10k steps** daily goal with quick logging
+- Streak shields, perfect-day + comeback bonuses
+- Anonymous Firebase Auth + Firestore sync (local fallback otherwise)
 
 ## Run locally
 

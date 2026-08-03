@@ -9,6 +9,12 @@ class UserProfile {
     this.streakShields = 0,
     this.claimedRewards = const {},
     this.lastActiveDayKey,
+    this.activeRabbitId,
+    this.arenaRating = 1000,
+    this.arenaWins = 0,
+    this.arenaLosses = 0,
+    this.activeAdventureId,
+    this.adventureStartedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -21,6 +27,12 @@ class UserProfile {
   final int streakShields;
   final Map<String, bool> claimedRewards;
   final String? lastActiveDayKey;
+  final String? activeRabbitId;
+  final int arenaRating;
+  final int arenaWins;
+  final int arenaLosses;
+  final String? activeAdventureId;
+  final DateTime? adventureStartedAt;
   final DateTime createdAt;
 
   bool hasClaimed(String rewardId) => claimedRewards[rewardId] == true;
@@ -35,8 +47,15 @@ class UserProfile {
     int? streakShields,
     Map<String, bool>? claimedRewards,
     String? lastActiveDayKey,
+    String? activeRabbitId,
+    int? arenaRating,
+    int? arenaWins,
+    int? arenaLosses,
+    String? activeAdventureId,
+    DateTime? adventureStartedAt,
     DateTime? createdAt,
     bool clearLastFed = false,
+    bool clearAdventure = false,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -48,6 +67,14 @@ class UserProfile {
       streakShields: streakShields ?? this.streakShields,
       claimedRewards: claimedRewards ?? this.claimedRewards,
       lastActiveDayKey: lastActiveDayKey ?? this.lastActiveDayKey,
+      activeRabbitId: activeRabbitId ?? this.activeRabbitId,
+      arenaRating: arenaRating ?? this.arenaRating,
+      arenaWins: arenaWins ?? this.arenaWins,
+      arenaLosses: arenaLosses ?? this.arenaLosses,
+      activeAdventureId:
+          clearAdventure ? null : (activeAdventureId ?? this.activeAdventureId),
+      adventureStartedAt:
+          clearAdventure ? null : (adventureStartedAt ?? this.adventureStartedAt),
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -61,6 +88,12 @@ class UserProfile {
         'streakShields': streakShields,
         'claimedRewards': claimedRewards,
         'lastActiveDayKey': lastActiveDayKey,
+        'activeRabbitId': activeRabbitId,
+        'arenaRating': arenaRating,
+        'arenaWins': arenaWins,
+        'arenaLosses': arenaLosses,
+        'activeAdventureId': activeAdventureId,
+        'adventureStartedAt': adventureStartedAt?.toIso8601String(),
         'createdAt': createdAt.toIso8601String(),
       };
 
@@ -82,6 +115,12 @@ class UserProfile {
       streakShields: (json['streakShields'] as num?)?.toInt() ?? 0,
       claimedRewards: claims,
       lastActiveDayKey: json['lastActiveDayKey'] as String?,
+      activeRabbitId: json['activeRabbitId'] as String?,
+      arenaRating: (json['arenaRating'] as num?)?.toInt() ?? 1000,
+      arenaWins: (json['arenaWins'] as num?)?.toInt() ?? 0,
+      arenaLosses: (json['arenaLosses'] as num?)?.toInt() ?? 0,
+      activeAdventureId: json['activeAdventureId'] as String?,
+      adventureStartedAt: DateTime.tryParse(json['adventureStartedAt'] as String? ?? ''),
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
     );
   }

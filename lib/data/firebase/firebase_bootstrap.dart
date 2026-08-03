@@ -2,26 +2,49 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-import 'firebase_options.dart';
+import '../../firebase_options.dart';
 
 class FirebaseBootstrap {
   FirebaseBootstrap._();
 
   static bool ready = false;
   static String? initError;
+  static String? projectId;
+
+  static bool get hasRealConfig {
+    try {
+      final options = DefaultFirebaseOptions.currentPlatform;
+      projectId = options.projectId;
+      return !_isPlaceholder(options);
+    } catch (e) {
+      initError = e.toString();
+      return false;
+    }
+  }
+
+  static bool _isPlaceholder(FirebaseOptions options) {
+    bool bad(String? value) =>
+        value == null || value.isEmpty || value.contains('REPLACE_ME');
+    return bad(options.apiKey) ||
+        bad(options.appId) ||
+        bad(options.projectId) ||
+        bad(options.messagingSenderId);
+  }
 
   static Future<void> init() async {
-    if (!DefaultFirebaseOptions.isConfigured) {
+    if (!hasRealConfig) {
       ready = false;
-      initError =
-          'Firebase keys are still REPLACE_ME (or unsupported platform). '
-          'Paste real config into lib/data/firebase/firebase_options.dart — using local storage.';
+      initError ??=
+          'No real Firebase keys found in lib/firebase_options.dart. '
+          'Run `flutterfire configure` or paste your Web app config there. Using local storage.';
       debugPrint(initError);
       return;
     }
 
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      final options = DefaultFirebaseOptions.currentPlatform;
+      projectId = options.projectId;
+      await Firebase.initializeApp(options: options);
 
       final auth = FirebaseAuth.instance;
       if (auth.currentUser == null) {
@@ -30,7 +53,9 @@ class FirebaseBootstrap {
 
       ready = true;
       initError = null;
-      debugPrint('Firebase ready — cloud sync enabled for ${auth.currentUser?.uid}.');
+      debugPrint(
+        'Firebase ready — project=$projectId uid=${auth.currentUser?.uid}',
+      );
     } catch (e, st) {
       ready = false;
       initError = e.toString();

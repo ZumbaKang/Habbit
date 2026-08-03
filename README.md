@@ -32,20 +32,26 @@ Stay on the **Spark (free)** plan. Enable only what MVP needs:
 3. Enable **Authentication → Anonymous**
 4. Create a **Firestore** database (start in production mode)
 5. Deploy rules from [`firestore/firestore.rules`](firestore/firestore.rules)
-6. Install and run FlutterFire:
+6. Install and run FlutterFire **from the project root** (this writes `lib/firebase_options.dart`):
 
 ```bash
 dart pub global activate flutterfire_cli
+export PATH="$PATH:$HOME/.pub-cache/bin"
+firebase login
 flutterfire configure
 ```
 
-7. Open [`lib/data/firebase/firebase_options.dart`](lib/data/firebase/firebase_options.dart) and set:
+Select your Firebase project and enable **web** (plus iOS/Android if you want).
 
-```dart
-static const bool isConfigured = true;
+7. Confirm [`lib/firebase_options.dart`](lib/firebase_options.dart) no longer contains `REPLACE_ME` in the `web` block, then fully restart:
+
+```bash
+flutter run -d chrome
 ```
 
-(or let `flutterfire configure` regenerate the file, then keep `isConfigured = true`)
+Check **Settings → Cloud sync**. It should say ready and show your project id.
+
+**Important:** edit/configure `lib/firebase_options.dart` (FlutterFire default). Older docs mentioned `lib/data/firebase/firebase_options.dart` — that path only re-exports the real file now.
 
 ### Cost notes
 

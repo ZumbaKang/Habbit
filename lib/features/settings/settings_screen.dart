@@ -73,8 +73,18 @@ class SettingsScreen extends ConsumerWidget {
                       Text(
                         cloud
                             ? 'Cloud sync is on (Firebase). Your habits follow this anonymous account.'
-                            : 'Local mode. Configure Firebase to enable free-tier cloud sync.',
+                            : 'Local mode — Firebase is not connected yet.',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: HabbitColors.inkMuted,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Status: ${FirebaseBootstrap.ready ? 'ready' : 'not ready'}\n'
+                        'Project: ${FirebaseBootstrap.projectId ?? '(none)'}\n'
+                        'UID: ${repo.uid}\n'
+                        'Config file: lib/firebase_options.dart',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: HabbitColors.inkMuted,
                             ),
                       ),
@@ -87,13 +97,6 @@ class SettingsScreen extends ConsumerWidget {
                               ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      Text(
-                        'UID: ${repo.uid}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: HabbitColors.inkMuted,
-                            ),
-                      ),
                     ],
                   );
                 },

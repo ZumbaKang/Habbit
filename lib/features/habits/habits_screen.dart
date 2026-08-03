@@ -14,7 +14,9 @@ class HabitsScreen extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: HabbitColors.cream,
+      barrierColor: HabbitColors.meadowDeep.withValues(alpha: 0.28),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

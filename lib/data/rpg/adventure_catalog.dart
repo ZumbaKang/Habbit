@@ -35,7 +35,7 @@ class AdventureCatalog {
       powerReq: 4,
       speedReq: 4,
       rewardCarrots: 4,
-      rewardXp: 12,
+      rewardXp: 28,
       lootTable: ['loot_seed', 'loot_ribbon'],
     ),
     AdventureDefinition(
@@ -47,7 +47,7 @@ class AdventureCatalog {
       powerReq: 6,
       speedReq: 8,
       rewardCarrots: 8,
-      rewardXp: 24,
+      rewardXp: 48,
       lootTable: ['loot_map', 'loot_crystal', 'loot_ribbon'],
     ),
     AdventureDefinition(
@@ -59,7 +59,7 @@ class AdventureCatalog {
       powerReq: 10,
       speedReq: 6,
       rewardCarrots: 12,
-      rewardXp: 36,
+      rewardXp: 70,
       lootTable: ['loot_relic', 'loot_crystal', 'loot_crown_shard'],
     ),
     AdventureDefinition(
@@ -71,7 +71,7 @@ class AdventureCatalog {
       powerReq: 5,
       speedReq: 7,
       rewardCarrots: 10,
-      rewardXp: 28,
+      rewardXp: 55,
       lootTable: ['loot_perfume', 'loot_map', 'loot_seed'],
     ),
   ];

@@ -6,6 +6,12 @@ class AppConstants {
   static const int comebackBonus = 3;
   static const int streakShieldCost = 8;
   static const int dailyStepGoal = 10000;
+  /// XP granted when feeding — tuned so early levels pop quickly.
+  static const int feedXp = 18;
+  /// XP per habit completion (core loop → RPG).
+  static const int habitXp = 12;
+  /// Extra XP on a perfect day.
+  static const int perfectDayXp = 24;
   static const double hungerPerHour = 2.5;
   static const double happinessDecayPerHour = 1.0;
   static const double feedHungerRelief = 35;

@@ -9,6 +9,21 @@ import 'package:habbit/data/rpg/cosmetics_catalog.dart';
 import 'package:habbit/data/rpg/dating_catalog.dart';
 
 void main() {
+  group('xp curve', () {
+    test('early levels need much less XP than before', () {
+      expect(xpToNextLevel(1), lessThan(30));
+      expect(xpToNextLevel(3), lessThan(40));
+      // One strong adventure reward should cover an early level.
+      expect(28, greaterThanOrEqualTo(xpToNextLevel(1)));
+    });
+
+    test('feeding-sized XP can clear level 1 quickly', () {
+      final rabbit = Rabbit.starter(id: 'r1');
+      final leveled = applyXp(rabbit, 18);
+      expect(leveled.level, greaterThanOrEqualTo(2));
+    });
+  });
+
   group('shop', () {
     test('buys cosmetic and deducts carrots', () {
       final profile = UserProfile(uid: 'u', carrots: 30, createdAt: DateTime(2026));

@@ -6,7 +6,13 @@ import '../../data/rpg/adventure_catalog.dart';
 import '../../data/rpg/cosmetics_catalog.dart';
 import '../../data/rpg/dating_catalog.dart';
 
-int xpToNextLevel(int level) => 40 + (level * 25);
+/// Early levels stay short so new players unlock adventures/dating fast.
+/// Later levels stretch a bit, but still friendlier than a hard grind.
+int xpToNextLevel(int level) {
+  if (level <= 5) return 12 + (level * 6); // 18, 24, 30, 36, 42
+  if (level <= 12) return 20 + (level * 8); // gentler mid-curve
+  return 40 + (level * 10);
+}
 
 Rabbit applyXp(Rabbit rabbit, int amount) {
   var level = rabbit.level;
@@ -117,7 +123,7 @@ AdventureOutcome resolveAdventure({
     }
     summary = 'Success! ${nextRabbit.name} returned with spoils.';
   } else {
-    xp = max(4, adventure.rewardXp ~/ 4);
+    xp = max(10, adventure.rewardXp ~/ 3);
     nextRabbit = applyXp(nextRabbit, xp);
     summary = 'Tough outing. ${nextRabbit.name} learned something anyway (+$xp XP).';
   }
@@ -175,7 +181,7 @@ DateOutcome tryDate({
       success: false,
       summary: '${suitor.name} smiled politely… maybe next time.',
       profile: spend,
-      rabbit: applyXp(rabbit, 8),
+      rabbit: applyXp(rabbit, 16),
     );
   }
 
@@ -205,7 +211,7 @@ DateOutcome tryDate({
     success: true,
     summary: 'A new hopper arrives: ${baby.name}!',
     profile: spend,
-    rabbit: applyXp(rabbit, 20),
+    rabbit: applyXp(rabbit, 40),
     offspring: baby,
   );
 }
@@ -261,7 +267,7 @@ PvpOutcome resolvePvp({
         ? '${rabbit.name} outmaneuvered ${opponent.name}! (+$carrotDelta carrots, ${delta >= 0 ? '+' : ''}$delta rating)'
         : '${opponent.name} edged out ${rabbit.name}. Training awaits. ($delta rating)',
     profile: next,
-    rabbit: applyXp(rabbit, won ? 18 : 8),
+    rabbit: applyXp(rabbit, won ? 32 : 14),
     ratingDelta: delta,
   );
 }

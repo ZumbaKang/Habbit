@@ -259,11 +259,12 @@ class HabitController {
       completed: result.completed,
       carrotDelta: result.carrotDelta,
     );
-    // Keep quest board warm without a loading flash.
-    await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
 
-    // Perfect-day bonus after completing the last scheduled habit.
     if (result.completed) {
+      var rabbit = await _repo.getActiveRabbit();
+      rabbit = rpg.applyXp(rabbit, AppConstants.habitXp);
+      var message = '+${AppConstants.habitXp} XP';
+
       final habits = await _repo.getHabits();
       final scheduled = habits.where((h) => h.isScheduledOn(DateTime.now())).toList();
       final updated = await _repo.getDay(key);
@@ -281,9 +282,17 @@ class HabitController {
             carrots: rewards.clampCarrots(profile.carrots + AppConstants.perfectDayBonus),
           ),
         );
-        return 'Perfect day! +${AppConstants.perfectDayBonus} bonus carrots';
+        rabbit = rpg.applyXp(rabbit, AppConstants.perfectDayXp);
+        message =
+            'Perfect day! +${AppConstants.perfectDayBonus} carrots · +${AppConstants.habitXp + AppConstants.perfectDayXp} XP';
       }
+
+      await _repo.upsertRabbit(rabbit);
+      await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
+      return message;
     }
+
+    await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
     return null;
   }
 
@@ -296,9 +305,8 @@ class HabitController {
       await _repo.updateProfile(next);
       final day = await _repo.getDay(key);
       await _repo.updateDay(day.copyWith(fedRabbit: true));
-      // Tiny care XP so feeding still grows the RPG rabbit.
       final rabbit = await _repo.getActiveRabbit();
-      await _repo.upsertRabbit(rpg.applyXp(rabbit, 4));
+      await _repo.upsertRabbit(rpg.applyXp(rabbit, AppConstants.feedXp));
       await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
       return true;
     } on StateError {

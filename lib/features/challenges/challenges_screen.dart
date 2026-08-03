@@ -18,6 +18,8 @@ class ChallengesScreen extends ConsumerStatefulWidget {
 class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
   String? _banner;
   final _stepsController = TextEditingController();
+  final Set<String> _claimingIds = {};
+  bool _claimingAll = false;
 
   @override
   void initState() {
@@ -50,12 +52,24 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
   }
 
   Future<void> _claim(ChallengeInstance challenge) async {
-    final ok = await ref.read(habitControllerProvider).claimChallenge(challenge);
+    if (_claimingIds.contains(challenge.id) || _claimingAll) return;
+    setState(() => _claimingIds.add(challenge.id));
+    final msg = await ref.read(habitControllerProvider).claimChallenge(challenge);
     if (!mounted) return;
     setState(() {
-      _banner = ok
-          ? 'Claimed +${challenge.definition.carrotReward} carrots'
-          : 'Keep going — not claimable yet';
+      _claimingIds.remove(challenge.id);
+      _banner = msg;
+    });
+  }
+
+  Future<void> _claimAll() async {
+    if (_claimingAll) return;
+    setState(() => _claimingAll = true);
+    final msg = await ref.read(habitControllerProvider).claimAllChallenges();
+    if (!mounted) return;
+    setState(() {
+      _claimingAll = false;
+      _banner = msg;
     });
   }
 
@@ -71,6 +85,9 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
         _stepsController.text = '$steps';
       }
     });
+
+    final claimableCount =
+        boardAsync.asData?.value.where((c) => c.claimable).length ?? 0;
 
     return MeadowBackground(
       child: SafeArea(
@@ -104,6 +121,25 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
             if (_banner != null) ...[
               const SizedBox(height: 12),
               _Banner(text: _banner!),
+            ],
+            if (claimableCount > 0) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _claimingAll ? null : _claimAll,
+                style: FilledButton.styleFrom(backgroundColor: HabbitColors.carrot),
+                icon: _claimingAll
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.playlist_add_check_rounded),
+                label: Text(
+                  _claimingAll
+                      ? 'Claiming…'
+                      : 'Claim all ($claimableCount)',
+                ),
+              ),
             ],
             const SizedBox(height: 18),
             _StepsCard(
@@ -140,6 +176,8 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
             ),
             const SizedBox(height: 20),
             boardAsync.when(
+              skipLoadingOnReload: true,
+              skipLoadingOnRefresh: true,
               loading: () => const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: CircularProgressIndicator()),
@@ -155,16 +193,34 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _SectionTitle(title: 'Daily', subtitle: 'Fresh every morning'),
-                    ...daily.map((c) => _ChallengeTile(challenge: c, onClaim: () => _claim(c))),
+                    ...daily.map(
+                      (c) => _ChallengeTile(
+                        challenge: c,
+                        claiming: _claimingIds.contains(c.id) || _claimingAll,
+                        onClaim: () => _claim(c),
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     _SectionTitle(title: 'Weekly', subtitle: 'Build a rhythm'),
-                    ...weekly.map((c) => _ChallengeTile(challenge: c, onClaim: () => _claim(c))),
+                    ...weekly.map(
+                      (c) => _ChallengeTile(
+                        challenge: c,
+                        claiming: _claimingIds.contains(c.id) || _claimingAll,
+                        onClaim: () => _claim(c),
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     _SectionTitle(
                       title: 'Seasonal',
                       subtitle: seasonal.isEmpty ? '' : seasonal.first.periodLabel,
                     ),
-                    ...seasonal.map((c) => _ChallengeTile(challenge: c, onClaim: () => _claim(c))),
+                    ...seasonal.map(
+                      (c) => _ChallengeTile(
+                        challenge: c,
+                        claiming: _claimingIds.contains(c.id) || _claimingAll,
+                        onClaim: () => _claim(c),
+                      ),
+                    ),
                   ],
                 );
               },
@@ -360,17 +416,23 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _ChallengeTile extends StatelessWidget {
-  const _ChallengeTile({required this.challenge, required this.onClaim});
+  const _ChallengeTile({
+    required this.challenge,
+    required this.onClaim,
+    required this.claiming,
+  });
 
   final ChallengeInstance challenge;
   final VoidCallback onClaim;
+  final bool claiming;
 
   @override
   Widget build(BuildContext context) {
     final def = challenge.definition;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.68),
@@ -436,13 +498,19 @@ class _ChallengeTile extends StatelessWidget {
                   )
                 else
                   FilledButton(
-                    onPressed: challenge.claimable ? onClaim : null,
+                    onPressed: challenge.claimable && !claiming ? onClaim : null,
                     style: FilledButton.styleFrom(
                       backgroundColor: HabbitColors.carrot,
                       disabledBackgroundColor: HabbitColors.meadowSoft.withValues(alpha: 0.35),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     ),
-                    child: Text(challenge.claimable ? 'Claim' : 'In progress'),
+                    child: claiming && challenge.claimable
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : Text(challenge.claimable ? 'Claim' : 'In progress'),
                   ),
               ],
             ),

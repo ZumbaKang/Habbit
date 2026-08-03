@@ -50,6 +50,22 @@ class ChallengeInstance {
   bool get completed => progress >= target;
   bool get claimable => completed && !claimed;
   double get progressRatio => target == 0 ? 0 : (progress / target).clamp(0, 1);
+
+  ChallengeInstance copyWith({
+    String? id,
+    ChallengeDefinition? definition,
+    String? periodLabel,
+    int? progress,
+    bool? claimed,
+  }) {
+    return ChallengeInstance(
+      id: id ?? this.id,
+      definition: definition ?? this.definition,
+      periodLabel: periodLabel ?? this.periodLabel,
+      progress: progress ?? this.progress,
+      claimed: claimed ?? this.claimed,
+    );
+  }
 }
 
 enum RabbitStage {

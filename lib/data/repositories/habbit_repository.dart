@@ -14,6 +14,12 @@ abstract class HabbitRepository {
   Future<List<Habit>> getHabits();
   Future<DayLog> getDay(String dayKey);
   Future<Map<String, DayLog>> getDays(List<String> dayKeys);
+
+  /// Faster range load for challenge boards (avoids N sequential reads).
+  Future<Map<String, DayLog>> getDaysBetween({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  });
   Future<List<Rabbit>> getRabbits();
   Future<Rabbit> getActiveRabbit();
 

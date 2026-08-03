@@ -169,9 +169,40 @@ class FirestoreHabbitRepository implements HabbitRepository {
 
   @override
   Future<Map<String, DayLog>> getDays(List<String> dayKeys) async {
+    if (dayKeys.isEmpty) return {};
+    final unique = dayKeys.toSet().toList();
+    final snaps = await Future.wait(unique.map((key) => _daysRef.doc(key).get()));
     final result = <String, DayLog>{};
-    for (final key in dayKeys) {
-      result[key] = await getDay(key);
+    for (var i = 0; i < unique.length; i++) {
+      final key = unique[i];
+      final snap = snaps[i];
+      if (!snap.exists || snap.data() == null) {
+        result[key] = DayLog(dayKey: key, completions: {});
+      } else {
+        result[key] = DayLog.fromJson(key, snap.data()!);
+      }
+    }
+    return result;
+  }
+
+  @override
+  Future<Map<String, DayLog>> getDaysBetween({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async {
+    // One collection read, then filter by dayKey range — much faster than N gets.
+    final startKey =
+        '${startInclusive.year.toString().padLeft(4, '0')}-${startInclusive.month.toString().padLeft(2, '0')}-${startInclusive.day.toString().padLeft(2, '0')}';
+    final endKey =
+        '${endExclusive.year.toString().padLeft(4, '0')}-${endExclusive.month.toString().padLeft(2, '0')}-${endExclusive.day.toString().padLeft(2, '0')}';
+
+    final snap = await _daysRef.get();
+    final result = <String, DayLog>{};
+    for (final doc in snap.docs) {
+      final key = doc.id;
+      if (key.compareTo(startKey) >= 0 && key.compareTo(endKey) < 0) {
+        result[key] = DayLog.fromJson(key, doc.data());
+      }
     }
     return result;
   }

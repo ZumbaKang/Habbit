@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,7 +41,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Future<void> _toggle(Habit habit, bool wasCompleted) async {
     final bonus = await ref.read(habitControllerProvider).toggleToday(habit);
-    ref.invalidate(challengeBoardProvider);
+    // Soft refresh quest board without a full-screen spinner.
+    unawaited(ref.read(challengeBoardProvider.notifier).refreshQuietly());
     if (!wasCompleted) {
       setState(() => _rewardHint = bonus ?? '+1 carrot');
       await _carrotPop.forward(from: 0);

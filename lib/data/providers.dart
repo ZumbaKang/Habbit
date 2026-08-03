@@ -98,33 +98,132 @@ final activeRabbitProvider = StreamProvider<Rabbit?>((ref) {
   return ref.watch(repositoryProvider).watchActiveRabbit();
 });
 
-final challengeBoardProvider = FutureProvider<List<ChallengeInstance>>((ref) async {
-  final repo = ref.watch(repositoryProvider);
-  // Refresh when today/profile change.
-  ref.watch(todayLogProvider);
-  ref.watch(profileProvider);
-  ref.watch(habitsProvider);
+class ChallengeBoardNotifier extends AsyncNotifier<List<ChallengeInstance>> {
+  Map<String, DayLog> _days = {};
+  List<Habit> _habits = [];
 
-  final profile = await repo.getProfile();
-  final habits = await repo.getHabits();
-  final now = DateTime.now();
-  final season = seasonFor(now);
-  final weekStart = startOfIsoWeek(now);
-  final rangeStart = season.start.isBefore(now.subtract(const Duration(days: 120)))
-      ? now.subtract(const Duration(days: 120))
-      : season.start;
-  final keys = <String>{
-    ...previousDayKeys(now, now.difference(rangeStart).inDays + 1),
-    ...List.generate(7, (i) => dayKeyFor(weekStart.add(Duration(days: i)))),
-  };
-  final days = await repo.getDays(keys.toList());
-  return buildActiveChallenges(
-    now: now,
-    profile: rewards.applyRabbitDrift(profile, now),
-    days: days,
-    habits: habits,
-  );
-});
+  @override
+  Future<List<ChallengeInstance>> build() async {
+    return _load(forceDays: true);
+  }
+
+  Future<List<ChallengeInstance>> _load({required bool forceDays}) async {
+    final repo = ref.read(repositoryProvider);
+    final profile = await repo.getProfile();
+    if (forceDays || _habits.isEmpty) {
+      _habits = await repo.getHabits();
+    }
+    if (forceDays || _days.isEmpty) {
+      final now = DateTime.now();
+      final season = seasonFor(now);
+      final weekStart = startOfIsoWeek(now);
+      final endExclusive = now.add(const Duration(days: 1));
+      final seasonDays = await repo.getDaysBetween(
+        startInclusive: season.start,
+        endExclusive: season.end.isAfter(endExclusive) ? endExclusive : season.end,
+      );
+      final weekDays = await repo.getDays(
+        List.generate(7, (i) => dayKeyFor(weekStart.add(Duration(days: i)))),
+      );
+      _days = {...seasonDays, ...weekDays};
+      final todayKey = dayKeyFor(now);
+      _days.putIfAbsent(todayKey, () => DayLog(dayKey: todayKey, completions: {}));
+    }
+
+    return buildActiveChallenges(
+      now: DateTime.now(),
+      profile: rewards.applyRabbitDrift(profile, DateTime.now()),
+      days: _days,
+      habits: _habits,
+    );
+  }
+
+  /// Soft refresh after habit/steps changes — keeps current tiles on screen.
+  Future<void> refreshQuietly() async {
+    final previous = state.asData?.value;
+    try {
+      final repo = ref.read(repositoryProvider);
+      final now = DateTime.now();
+      final todayKey = dayKeyFor(now);
+      final weekStart = startOfIsoWeek(now);
+      // Only refresh near-term days; seasonal totals use cached season docs.
+      final fresh = await repo.getDays([
+        todayKey,
+        ...List.generate(7, (i) => dayKeyFor(weekStart.add(Duration(days: i)))),
+      ]);
+      _days.addAll(fresh);
+      _habits = await repo.getHabits();
+      state = AsyncData(await _load(forceDays: false));
+    } catch (e, st) {
+      if (previous != null) {
+        state = AsyncData(previous);
+      } else {
+        state = AsyncError(e, st);
+      }
+    }
+  }
+
+  Future<String> claim(ChallengeInstance challenge) async {
+    if (!challenge.claimable) return 'Keep going — not claimable yet';
+    final previous = state.asData?.value ?? const <ChallengeInstance>[];
+    // Optimistic UI: mark claimed instantly.
+    state = AsyncData([
+      for (final item in previous)
+        if (item.id == challenge.id) item.copyWith(claimed: true) else item,
+    ]);
+
+    try {
+      final repo = ref.read(repositoryProvider);
+      final profile = await repo.getProfile();
+      final next = rewards.claimCarrotReward(
+        profile: profile,
+        rewardId: challenge.id,
+        amount: challenge.definition.carrotReward,
+      );
+      await repo.updateProfile(next);
+      // Recompute from cache (no full day reload).
+      state = AsyncData(await _load(forceDays: false));
+      return 'Claimed +${challenge.definition.carrotReward} carrots';
+    } catch (e) {
+      state = AsyncData(previous);
+      return e.toString().replaceFirst('Bad state: ', '');
+    }
+  }
+
+  Future<String> claimAll() async {
+    final previous = state.asData?.value ?? const <ChallengeInstance>[];
+    final claimable = previous.where((c) => c.claimable).toList();
+    if (claimable.isEmpty) return 'No rewards ready to claim';
+
+    final total = claimable.fold<int>(0, (sum, c) => sum + c.definition.carrotReward);
+    state = AsyncData([
+      for (final item in previous)
+        if (item.claimable) item.copyWith(claimed: true) else item,
+    ]);
+
+    try {
+      final repo = ref.read(repositoryProvider);
+      final profile = await repo.getProfile();
+      final next = rewards.claimCarrotRewards(
+        profile: profile,
+        rewards: [
+          for (final c in claimable) (rewardId: c.id, amount: c.definition.carrotReward),
+        ],
+      );
+      await repo.updateProfile(next);
+      state = AsyncData(await _load(forceDays: false));
+      return 'Claimed ${claimable.length} rewards · +$total carrots';
+    } catch (e) {
+      state = AsyncData(previous);
+      return e.toString().replaceFirst('Bad state: ', '');
+    }
+  }
+}
+
+final challengeBoardProvider =
+    AsyncNotifierProvider<ChallengeBoardNotifier, List<ChallengeInstance>>(
+  ChallengeBoardNotifier.new,
+);
 
 class HabitController {
   HabitController(this._ref);
@@ -160,6 +259,8 @@ class HabitController {
       completed: result.completed,
       carrotDelta: result.carrotDelta,
     );
+    // Keep quest board warm without a loading flash.
+    await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
 
     // Perfect-day bonus after completing the last scheduled habit.
     if (result.completed) {
@@ -198,7 +299,7 @@ class HabitController {
       // Tiny care XP so feeding still grows the RPG rabbit.
       final rabbit = await _repo.getActiveRabbit();
       await _repo.upsertRabbit(rpg.applyXp(rabbit, 4));
-      _ref.invalidate(challengeBoardProvider);
+      await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
       return true;
     } on StateError {
       return false;
@@ -210,24 +311,15 @@ class HabitController {
     final day = await _repo.getDay(key);
     await _repo.updateDay(day.copyWith(steps: steps < 0 ? 0 : steps));
     await touchActiveDay();
-    _ref.invalidate(challengeBoardProvider);
+    await _ref.read(challengeBoardProvider.notifier).refreshQuietly();
   }
 
-  Future<bool> claimChallenge(ChallengeInstance challenge) async {
-    if (!challenge.claimable) return false;
-    final profile = await _repo.getProfile();
-    try {
-      final next = rewards.claimCarrotReward(
-        profile: profile,
-        rewardId: challenge.id,
-        amount: challenge.definition.carrotReward,
-      );
-      await _repo.updateProfile(next);
-      _ref.invalidate(challengeBoardProvider);
-      return true;
-    } on StateError {
-      return false;
-    }
+  Future<String> claimChallenge(ChallengeInstance challenge) {
+    return _ref.read(challengeBoardProvider.notifier).claim(challenge);
+  }
+
+  Future<String> claimAllChallenges() {
+    return _ref.read(challengeBoardProvider.notifier).claimAll();
   }
 
   Future<bool> buyShield() async {

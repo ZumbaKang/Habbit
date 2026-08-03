@@ -86,6 +86,22 @@ UserProfile claimCarrotReward({
   );
 }
 
+/// Claim many rewards in a single profile write (skips already-claimed ids).
+UserProfile claimCarrotRewards({
+  required UserProfile profile,
+  required List<({String rewardId, int amount})> rewards,
+}) {
+  if (rewards.isEmpty) return profile;
+  final claims = Map<String, bool>.from(profile.claimedRewards);
+  var carrots = profile.carrots;
+  for (final reward in rewards) {
+    if (claims[reward.rewardId] == true) continue;
+    claims[reward.rewardId] = true;
+    carrots = clampCarrots(carrots + reward.amount);
+  }
+  return profile.copyWith(carrots: carrots, claimedRewards: claims);
+}
+
 int computeStreak({
   required Habit habit,
   required Map<String, bool> completionByDay,

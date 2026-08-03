@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/day_keys.dart';
 import '../../core/utils/reward_logic.dart';
 import '../../core/utils/rpg_logic.dart';
 import '../models/day_log.dart';
@@ -184,6 +185,21 @@ class LocalHabbitRepository implements HabbitRepository {
     return {
       for (final key in dayKeys) key: _days[key] ?? DayLog(dayKey: key, completions: {}),
     };
+  }
+
+  @override
+  Future<Map<String, DayLog>> getDaysBetween({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async {
+    final keys = <String>[];
+    var cursor = DateTime(startInclusive.year, startInclusive.month, startInclusive.day);
+    final end = DateTime(endExclusive.year, endExclusive.month, endExclusive.day);
+    while (cursor.isBefore(end)) {
+      keys.add(dayKeyFor(cursor));
+      cursor = cursor.add(const Duration(days: 1));
+    }
+    return getDays(keys);
   }
 
   @override

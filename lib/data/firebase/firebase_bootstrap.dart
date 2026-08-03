@@ -13,15 +13,24 @@ class FirebaseBootstrap {
   static Future<void> init() async {
     if (!DefaultFirebaseOptions.isConfigured) {
       ready = false;
-      initError = 'Firebase not configured — using local storage.';
+      initError =
+          'Firebase keys are still REPLACE_ME (or unsupported platform). '
+          'Paste real config into lib/data/firebase/firebase_options.dart — using local storage.';
       debugPrint(initError);
       return;
     }
 
     try {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+      final auth = FirebaseAuth.instance;
+      if (auth.currentUser == null) {
+        await auth.signInAnonymously();
+      }
+
       ready = true;
       initError = null;
+      debugPrint('Firebase ready — cloud sync enabled for ${auth.currentUser?.uid}.');
     } catch (e, st) {
       ready = false;
       initError = e.toString();

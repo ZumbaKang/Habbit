@@ -18,15 +18,30 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden');
 });
 
+/// When true, skip Firestore and use on-device storage (set from error screens).
+final forceLocalFallbackProvider = ValueNotifier<bool>(false);
+
 final habbitRepositoryProvider = FutureProvider<HabbitRepository>((ref) async {
   final prefs = ref.watch(sharedPreferencesProvider);
+
+  if (forceLocalFallbackProvider.value) {
+    return LocalHabbitRepository(prefs);
+  }
 
   if (FirebaseBootstrap.ready) {
     final user = await FirebaseBootstrap.ensureAnonymousUser();
     if (user != null) {
       final repo = FirestoreHabbitRepository(uid: user.uid);
-      await repo.ensureProfile();
-      return repo;
+      try {
+        await repo.ensureProfile().timeout(const Duration(seconds: 12));
+        return repo;
+      } catch (e) {
+        // Surface permission / network failures to the startup screen.
+        throw Exception(
+          'Firestore blocked startup ($e). '
+          'Publish the rules from firestore/firestore.rules in Firebase Console.',
+        );
+      }
     }
   }
 

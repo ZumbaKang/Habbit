@@ -30,8 +30,10 @@ Stay on the **Spark (free)** plan. Enable only what MVP needs:
 1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
 2. Add an **Android** app (`com.habbit.habbit`) and an **iOS** app (`com.habbit.habbit`)
 3. Enable **Authentication → Anonymous**
-4. Create a **Firestore** database (start in production mode)
-5. Deploy rules from [`firestore/firestore.rules`](firestore/firestore.rules)
+4. Create a **Firestore** database (production mode is fine)
+5. **Required:** publish security rules or the app will show “insufficient permissions”:
+   - Console: Firestore → **Rules** → paste [`firestore/firestore.rules`](firestore/firestore.rules) → **Publish**
+   - Or CLI: `firebase deploy --only firestore:rules`
 6. Install and run FlutterFire **from the project root** (this writes `lib/firebase_options.dart`):
 
 ```bash

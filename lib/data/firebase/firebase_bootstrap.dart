@@ -32,12 +32,24 @@ class FirebaseBootstrap {
   }
 
   static Future<void> init() async {
+    debugPrint('══════════════════════════════════════');
+    debugPrint('HABBIT FIREBASE CHECK');
+    try {
+      final probe = DefaultFirebaseOptions.currentPlatform;
+      debugPrint('projectId: ${probe.projectId}');
+      debugPrint('appId: ${probe.appId}');
+      debugPrint('hasRealConfig: ${!_isPlaceholder(probe)}');
+    } catch (e) {
+      debugPrint('Could not read firebase_options.dart: $e');
+    }
+    debugPrint('══════════════════════════════════════');
+
     if (!hasRealConfig) {
       ready = false;
       initError ??=
           'No real Firebase keys found in lib/firebase_options.dart. '
           'Run `flutterfire configure` or paste your Web app config there. Using local storage.';
-      debugPrint(initError);
+      debugPrint('HABBIT: $initError');
       return;
     }
 
@@ -54,12 +66,12 @@ class FirebaseBootstrap {
       ready = true;
       initError = null;
       debugPrint(
-        'Firebase ready — project=$projectId uid=${auth.currentUser?.uid}',
+        'HABBIT: Firebase READY project=$projectId uid=${auth.currentUser?.uid}',
       );
     } catch (e, st) {
       ready = false;
       initError = e.toString();
-      debugPrint('Firebase init failed: $e\n$st');
+      debugPrint('HABBIT: Firebase FAILED: $e\n$st');
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
+import '../../data/firebase/firebase_bootstrap.dart';
 import '../../data/models/habit.dart';
 import '../../data/providers.dart';
 
@@ -87,10 +88,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                     error: (_, __) => const CarrotChip(count: 0),
                   ),
                   IconButton(
+                    tooltip: 'Settings',
                     onPressed: () => context.push('/settings'),
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: _SyncStatusBanner(
+                cloud: ref.watch(habbitRepositoryProvider).asData?.value.usesCloud ?? false,
               ),
             ),
             if (_rewardHint != null)
@@ -255,6 +263,50 @@ class _EmptyToday extends StatelessWidget {
             FilledButton(onPressed: onAdd, child: const Text('Add a habit')),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SyncStatusBanner extends StatelessWidget {
+  const _SyncStatusBanner({required this.cloud});
+
+  final bool cloud;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = FirebaseBootstrap.ready;
+    final project = FirebaseBootstrap.projectId ?? 'unknown';
+    final error = FirebaseBootstrap.initError;
+
+    final background = ready && cloud
+        ? HabbitColors.meadow.withValues(alpha: 0.16)
+        : HabbitColors.carrot.withValues(alpha: 0.14);
+    final foreground = ready && cloud ? HabbitColors.meadowDeep : HabbitColors.carrotDeep;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            ready && cloud ? 'Cloud sync: ON' : 'Cloud sync: OFF (saving only on this browser)',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: foreground),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            ready && cloud
+                ? 'Firebase project: $project'
+                : (error ?? 'Firebase is not connected yet.'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: foreground),
+          ),
+        ],
       ),
     );
   }

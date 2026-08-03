@@ -91,10 +91,11 @@ void main() {
       expect(isEligibleForComeback(profile: profile, todayKey: '2026-08-02'), isFalse);
     });
 
-    test('buyStreakShield spends carrots', () {
-      final profile = UserProfile(uid: 'u', carrots: 20, createdAt: DateTime(2026, 8, 1));
+    test('buyStreakShield spends clovers', () {
+      final profile = UserProfile(uid: 'u', clovers: 20, createdAt: DateTime(2026, 8, 1));
       final next = buyStreakShield(profile);
-      expect(next.carrots, 20 - AppConstants.streakShieldCost);
+      expect(next.clovers, 20 - AppConstants.streakShieldCost);
+      expect(next.carrots, 0);
       expect(next.streakShields, 1);
     });
   });

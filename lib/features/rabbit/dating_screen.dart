@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/providers.dart';
 import '../../data/rpg/dating_catalog.dart';
 
@@ -52,14 +52,14 @@ class _DatingScreenState extends ConsumerState<DatingScreen> {
                   ),
                 ),
                 profile.when(
-                  data: (p) => CarrotChip(count: p.carrots),
-                  loading: () => const CarrotChip(count: 0),
-                  error: (_, __) => const CarrotChip(count: 0),
+                  data: (p) => WalletChips(carrots: p.carrots, clovers: p.clovers, compact: true),
+                  loading: () => const WalletChips(carrots: 0, clovers: 0, compact: true),
+                  error: (_, __) => const WalletChips(carrots: 0, clovers: 0, compact: true),
                 ),
               ],
             ),
             Text(
-              'Raise Charm, take a suitor on a date, and maybe breed a new hopper for your burrow.',
+              'Raise Charm, spend clovers on a date, and maybe breed a new hopper for your burrow.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HabbitColors.inkMuted),
             ),
             if (_banner != null) ...[
@@ -93,7 +93,7 @@ class _DatingScreenState extends ConsumerState<DatingScreen> {
                       Text(suitor.blurb),
                       const SizedBox(height: 8),
                       Text(
-                        'Needs Charm ${suitor.minCharm}+ · Cost ${suitor.carrotCost} carrots',
+                        'Needs Charm ${suitor.minCharm}+ · Cost ${suitor.cloverCost} clovers',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: HabbitColors.inkMuted,
                             ),
@@ -101,7 +101,7 @@ class _DatingScreenState extends ConsumerState<DatingScreen> {
                       const SizedBox(height: 10),
                       FilledButton(
                         onPressed: () => _date(suitor),
-                        style: FilledButton.styleFrom(backgroundColor: HabbitColors.carrot),
+                        style: FilledButton.styleFrom(backgroundColor: HabbitColors.meadowDeep),
                         child: const Text('Ask out'),
                       ),
                     ],

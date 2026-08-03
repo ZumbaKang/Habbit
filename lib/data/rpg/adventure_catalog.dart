@@ -4,10 +4,10 @@ class AdventureDefinition {
     required this.title,
     required this.blurb,
     required this.minutes,
-    required this.carrotCost,
+    required this.cloverCost,
     required this.powerReq,
     required this.speedReq,
-    required this.rewardCarrots,
+    required this.rewardClovers,
     required this.rewardXp,
     required this.lootTable,
   });
@@ -16,10 +16,10 @@ class AdventureDefinition {
   final String title;
   final String blurb;
   final int minutes;
-  final int carrotCost;
+  final int cloverCost;
   final int powerReq;
   final int speedReq;
-  final int rewardCarrots;
+  final int rewardClovers;
   final int rewardXp;
   final List<String> lootTable;
 }
@@ -31,10 +31,10 @@ class AdventureCatalog {
       title: 'Carrot Patch Raid',
       blurb: 'A short hop through the garden fence.',
       minutes: 0,
-      carrotCost: 2,
+      cloverCost: 2,
       powerReq: 4,
       speedReq: 4,
-      rewardCarrots: 4,
+      rewardClovers: 4,
       rewardXp: 28,
       lootTable: ['loot_seed', 'loot_ribbon'],
     ),
@@ -43,10 +43,10 @@ class AdventureCatalog {
       title: 'Misty Trail',
       blurb: 'Speed helps you slip past fox shadows.',
       minutes: 1,
-      carrotCost: 4,
+      cloverCost: 4,
       powerReq: 6,
       speedReq: 8,
-      rewardCarrots: 8,
+      rewardClovers: 8,
       rewardXp: 48,
       lootTable: ['loot_map', 'loot_crystal', 'loot_ribbon'],
     ),
@@ -55,10 +55,10 @@ class AdventureCatalog {
       title: 'Ruin Burrow',
       blurb: 'Powerful rabbits pry open old stone doors.',
       minutes: 2,
-      carrotCost: 6,
+      cloverCost: 6,
       powerReq: 10,
       speedReq: 6,
-      rewardCarrots: 12,
+      rewardClovers: 12,
       rewardXp: 70,
       lootTable: ['loot_relic', 'loot_crystal', 'loot_crown_shard'],
     ),
@@ -67,10 +67,10 @@ class AdventureCatalog {
       title: 'Night Market Heist',
       blurb: 'Luck and charm unlock strange stalls.',
       minutes: 0,
-      carrotCost: 5,
+      cloverCost: 5,
       powerReq: 5,
       speedReq: 7,
-      rewardCarrots: 10,
+      rewardClovers: 10,
       rewardXp: 55,
       lootTable: ['loot_perfume', 'loot_map', 'loot_seed'],
     ),

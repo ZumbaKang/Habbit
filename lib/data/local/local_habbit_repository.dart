@@ -237,6 +237,7 @@ class LocalHabbitRepository implements HabbitRepository {
     required String habitId,
     required bool completed,
     required int carrotDelta,
+    required int cloverDelta,
   }) async {
     final existing = _days[dayKey] ?? DayLog(dayKey: dayKey, completions: {});
     final completions = Map<String, bool>.from(existing.completions);
@@ -250,7 +251,10 @@ class LocalHabbitRepository implements HabbitRepository {
       carrotsEarned: clampCarrots(existing.carrotsEarned + carrotDelta),
       updatedAt: DateTime.now(),
     );
-    _profile = _profile.copyWith(carrots: clampCarrots(_profile.carrots + carrotDelta));
+    _profile = _profile.copyWith(
+      carrots: clampCarrots(_profile.carrots + carrotDelta),
+      clovers: clampClovers(_profile.clovers + cloverDelta),
+    );
     await _persist();
     _emitDay(dayKey);
     _emitProfile();

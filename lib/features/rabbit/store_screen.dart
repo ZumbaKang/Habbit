@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
 import '../../core/widgets/rabbit_avatar.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/models/rabbit.dart';
 import '../../data/providers.dart';
 import '../../data/rpg/cosmetics_catalog.dart';
@@ -48,22 +48,22 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 ),
                 Expanded(
                   child: Text(
-                    'Carrot Store',
+                    'Clover Shop',
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                           color: HabbitColors.meadowDeep,
                         ),
                   ),
                 ),
                 profile.when(
-                  data: (p) => CarrotChip(count: p.carrots),
-                  loading: () => const CarrotChip(count: 0),
-                  error: (_, __) => const CarrotChip(count: 0),
+                  data: (p) => WalletChips(carrots: p.carrots, clovers: p.clovers, compact: true),
+                  loading: () => const WalletChips(carrots: 0, clovers: 0, compact: true),
+                  error: (_, __) => const WalletChips(carrots: 0, clovers: 0, compact: true),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Spend carrots to customize your hopper.',
+              'Spend clovers to customize your hopper. Carrots stay for feeding.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HabbitColors.inkMuted),
             ),
             if (_banner != null) ...[
@@ -101,9 +101,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       trailing: FilledButton(
                         onPressed: () => _buy(item, owned: owned),
                         style: FilledButton.styleFrom(
-                          backgroundColor: owned ? HabbitColors.meadow : HabbitColors.carrot,
+                          backgroundColor: owned ? HabbitColors.meadow : HabbitColors.meadowDeep,
                         ),
-                        child: Text(owned ? 'Equip' : '${item.price}'),
+                        child: Text(owned ? 'Equip' : '${item.price} clovers'),
                       ),
                     ),
                   ),

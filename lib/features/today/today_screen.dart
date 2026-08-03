@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/firebase/firebase_bootstrap.dart';
 import '../../data/models/habit.dart';
 import '../../data/providers.dart';
@@ -86,9 +86,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                     ),
                   ),
                   profileAsync.when(
-                    data: (p) => CarrotChip(count: p.carrots),
-                    loading: () => const CarrotChip(count: 0),
-                    error: (_, __) => const CarrotChip(count: 0),
+                    data: (p) => WalletChips(carrots: p.carrots, clovers: p.clovers, compact: true),
+                    loading: () => const WalletChips(carrots: 0, clovers: 0, compact: true),
+                    error: (_, __) => const WalletChips(carrots: 0, clovers: 0, compact: true),
                   ),
                   IconButton(
                     tooltip: 'Settings',
@@ -256,7 +256,7 @@ class _EmptyToday extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Plant your first habit and start earning carrots.',
+              'Plant your first habit and earn carrots for care plus clovers for play.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: HabbitColors.inkMuted,

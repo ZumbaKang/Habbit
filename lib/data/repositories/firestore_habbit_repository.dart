@@ -235,6 +235,7 @@ class FirestoreHabbitRepository implements HabbitRepository {
     required String habitId,
     required bool completed,
     required int carrotDelta,
+    required int cloverDelta,
   }) async {
     final dayRef = _daysRef.doc(dayKey);
     await _db.runTransaction((tx) async {
@@ -262,6 +263,7 @@ class FirestoreHabbitRepository implements HabbitRepository {
       );
       final nextProfile = profile.copyWith(
         carrots: clampCarrots(profile.carrots + carrotDelta),
+        clovers: clampClovers(profile.clovers + cloverDelta),
       );
 
       tx.set(dayRef, nextDay.toJson(), SetOptions(merge: true));

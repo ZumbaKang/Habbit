@@ -32,6 +32,7 @@ abstract class HabbitRepository {
     required String habitId,
     required bool completed,
     required int carrotDelta,
+    required int cloverDelta,
   });
 
   Future<void> updateDay(DayLog day);

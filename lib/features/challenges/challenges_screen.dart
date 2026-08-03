@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/models/challenge.dart';
 import '../../data/providers.dart';
 
@@ -105,15 +105,15 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                   ),
                 ),
                 profileAsync.when(
-                  data: (p) => CarrotChip(count: p.carrots),
-                  loading: () => const CarrotChip(count: 0),
-                  error: (_, __) => const CarrotChip(count: 0),
+                  data: (p) => WalletChips(carrots: p.carrots, clovers: p.clovers, compact: true),
+                  loading: () => const WalletChips(carrots: 0, clovers: 0, compact: true),
+                  error: (_, __) => const WalletChips(carrots: 0, clovers: 0, compact: true),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              'Daily quests, weekly streaks of effort, and seasonal arcs — built to pull you back tomorrow.',
+              'Daily quests, weekly streaks of effort, and seasonal arcs — claim clovers for the play economy.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: HabbitColors.inkMuted,
                   ),
@@ -154,14 +154,14 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
             const SizedBox(height: 14),
             _ShieldCard(
               shields: profileAsync.asData?.value.streakShields ?? 0,
-              carrots: profileAsync.asData?.value.carrots ?? 0,
+              clovers: profileAsync.asData?.value.clovers ?? 0,
               onBuy: () async {
                 final ok = await ref.read(habitControllerProvider).buyShield();
                 if (!mounted) return;
                 setState(() {
                   _banner = ok
                       ? 'Shield ready — use it after a missed day'
-                      : 'Need ${AppConstants.streakShieldCost} carrots for a shield';
+                      : 'Need ${AppConstants.streakShieldCost} clovers for a shield';
                 });
               },
               onUse: () async {
@@ -335,13 +335,13 @@ class _StepsCard extends StatelessWidget {
 class _ShieldCard extends StatelessWidget {
   const _ShieldCard({
     required this.shields,
-    required this.carrots,
+    required this.clovers,
     required this.onBuy,
     required this.onUse,
   });
 
   final int shields;
-  final int carrots;
+  final int clovers;
   final VoidCallback onBuy;
   final VoidCallback onUse;
 
@@ -359,12 +359,12 @@ class _ShieldCard extends StatelessWidget {
           Text('Streak shields', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
-            'Missed yesterday? Spend a shield to keep streaks warm. Cost: ${AppConstants.streakShieldCost} carrots.',
+            'Missed yesterday? Spend a shield to keep streaks warm. Cost: ${AppConstants.streakShieldCost} clovers.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HabbitColors.inkMuted),
           ),
           const SizedBox(height: 10),
           Text(
-            'Owned: $shields   ·   Wallet: $carrots carrots',
+            'Owned: $shields   ·   Wallet: $clovers clovers',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
@@ -452,13 +452,13 @@ class _ChallengeTile extends StatelessWidget {
                   child: Text(def.title, style: Theme.of(context).textTheme.titleLarge),
                 ),
                 Text(
-                  '+${def.carrotReward}',
+                  '+${def.cloverReward}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: HabbitColors.carrotDeep,
+                        color: HabbitColors.meadowDeep,
                       ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.eco_rounded, size: 16, color: HabbitColors.carrotDeep),
+                const Icon(Icons.grass_rounded, size: 16, color: HabbitColors.meadowDeep),
               ],
             ),
             const SizedBox(height: 4),

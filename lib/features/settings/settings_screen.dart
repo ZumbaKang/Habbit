@@ -35,14 +35,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             _Section(
-              title: 'Carrot rules',
+              title: 'Currency rules',
               child: Text(
-                'Complete a habit once per day to earn ${AppConstants.carrotsPerCompletion} carrot. '
-                'Perfect days grant +${AppConstants.perfectDayBonus}. '
-                'Feeding costs ${AppConstants.feedCost}. '
-                'Streak shields cost ${AppConstants.streakShieldCost}. '
-                'Come back after 2+ quiet days for +${AppConstants.comebackBonus}. '
-                'Quests pay bonus carrots when claimed.',
+                'Habits earn ${AppConstants.carrotsPerCompletion} carrot (feeding) and '
+                '${AppConstants.cloversPerCompletion} clover (shop, dating, arena, adventures, shields). '
+                'Feeding costs ${AppConstants.feedCost} carrots. '
+                'Streak shields cost ${AppConstants.streakShieldCost} clovers. '
+                'Perfect days grant +${AppConstants.perfectDayBonus} carrots and +${AppConstants.perfectDayClovers} clovers. '
+                'Come back after 2+ quiet days for +${AppConstants.comebackBonus} carrots and +${AppConstants.comebackClovers} clovers. '
+                'Quests pay clovers when claimed. Level-ups give +1 to all stats plus one bonus point you choose.',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: HabbitColors.inkMuted,
                     ),

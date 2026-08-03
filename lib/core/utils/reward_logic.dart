@@ -6,13 +6,15 @@ class ToggleResult {
   const ToggleResult({
     required this.completed,
     required this.carrotDelta,
+    required this.cloverDelta,
   });
 
   final bool completed;
   final int carrotDelta;
+  final int cloverDelta;
 }
 
-/// Returns whether the habit is now completed and the carrot delta to apply.
+/// Habit toggles earn carrots (feed) + clovers (play economy).
 ToggleResult toggleCompletion({
   required bool currentlyCompleted,
 }) {
@@ -20,15 +22,18 @@ ToggleResult toggleCompletion({
     return const ToggleResult(
       completed: false,
       carrotDelta: -AppConstants.carrotsPerCompletion,
+      cloverDelta: -AppConstants.cloversPerCompletion,
     );
   }
   return const ToggleResult(
     completed: true,
     carrotDelta: AppConstants.carrotsPerCompletion,
+    cloverDelta: AppConstants.cloversPerCompletion,
   );
 }
 
 int clampCarrots(int value) => value < 0 ? 0 : value;
+int clampClovers(int value) => value < 0 ? 0 : value;
 
 double clampStat(double value) {
   if (value < 0) return 0;
@@ -36,7 +41,6 @@ double clampStat(double value) {
   return value;
 }
 
-/// Applies time-based hunger/happiness drift from the last feed (or now baseline).
 UserProfile applyRabbitDrift(UserProfile profile, DateTime now) {
   final anchor = profile.rabbitLastFedAt ?? profile.createdAt;
   final hours = now.difference(anchor).inMinutes / 60.0;
@@ -62,16 +66,16 @@ UserProfile feedRabbit(UserProfile profile, DateTime now) {
 }
 
 UserProfile buyStreakShield(UserProfile profile) {
-  if (profile.carrots < AppConstants.streakShieldCost) {
-    throw StateError('Not enough carrots');
+  if (profile.clovers < AppConstants.streakShieldCost) {
+    throw StateError('Not enough clovers');
   }
   return profile.copyWith(
-    carrots: profile.carrots - AppConstants.streakShieldCost,
+    clovers: profile.clovers - AppConstants.streakShieldCost,
     streakShields: profile.streakShields + 1,
   );
 }
 
-UserProfile claimCarrotReward({
+UserProfile claimCloverReward({
   required UserProfile profile,
   required String rewardId,
   required int amount,
@@ -81,25 +85,24 @@ UserProfile claimCarrotReward({
   }
   final claims = Map<String, bool>.from(profile.claimedRewards)..[rewardId] = true;
   return profile.copyWith(
-    carrots: clampCarrots(profile.carrots + amount),
+    clovers: clampClovers(profile.clovers + amount),
     claimedRewards: claims,
   );
 }
 
-/// Claim many rewards in a single profile write (skips already-claimed ids).
-UserProfile claimCarrotRewards({
+UserProfile claimCloverRewards({
   required UserProfile profile,
   required List<({String rewardId, int amount})> rewards,
 }) {
   if (rewards.isEmpty) return profile;
   final claims = Map<String, bool>.from(profile.claimedRewards);
-  var carrots = profile.carrots;
+  var clovers = profile.clovers;
   for (final reward in rewards) {
     if (claims[reward.rewardId] == true) continue;
     claims[reward.rewardId] = true;
-    carrots = clampCarrots(carrots + reward.amount);
+    clovers = clampClovers(clovers + reward.amount);
   }
-  return profile.copyWith(carrots: carrots, claimedRewards: claims);
+  return profile.copyWith(clovers: clovers, claimedRewards: claims);
 }
 
 int computeStreak({
@@ -111,7 +114,6 @@ int computeStreak({
   var streak = 0;
   var cursor = DateTime(today.year, today.month, today.day);
 
-  // If today is scheduled and not completed yet, start from yesterday.
   if (habit.isScheduledOn(cursor) && completionByDay[dayKeyOf(cursor)] != true) {
     cursor = cursor.subtract(const Duration(days: 1));
   }
@@ -119,7 +121,6 @@ int computeStreak({
   while (true) {
     if (!habit.isScheduledOn(cursor)) {
       cursor = cursor.subtract(const Duration(days: 1));
-      // Skip non-scheduled days without breaking the streak.
       if (streak == 0 && cursor.isBefore(today.subtract(const Duration(days: 60)))) {
         break;
       }

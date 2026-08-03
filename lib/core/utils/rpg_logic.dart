@@ -5,31 +5,54 @@ import '../../data/models/user_profile.dart';
 import '../../data/rpg/adventure_catalog.dart';
 import '../../data/rpg/cosmetics_catalog.dart';
 import '../../data/rpg/dating_catalog.dart';
+import '../constants/app_constants.dart';
+import 'reward_logic.dart';
 
-/// Early levels stay short so new players unlock adventures/dating fast.
-/// Later levels stretch a bit, but still friendlier than a hard grind.
 int xpToNextLevel(int level) {
-  if (level <= 5) return 12 + (level * 6); // 18, 24, 30, 36, 42
-  if (level <= 12) return 20 + (level * 8); // gentler mid-curve
+  if (level <= 5) return 12 + (level * 6);
+  if (level <= 12) return 20 + (level * 8);
   return 40 + (level * 10);
 }
 
+/// Levels grant +1 to every stat, plus one pending point the player chooses.
 Rabbit applyXp(Rabbit rabbit, int amount) {
   var level = rabbit.level;
   var xp = rabbit.xp + amount;
   var stats = rabbit.stats;
+  var pending = rabbit.pendingStatPoints;
   while (xp >= xpToNextLevel(level)) {
     xp -= xpToNextLevel(level);
     level += 1;
-    // Small automatic growth on level up.
     stats = stats.copyWith(
       power: stats.power + 1,
       speed: stats.speed + 1,
       charm: stats.charm + 1,
       luck: stats.luck + 1,
     );
+    pending += 1;
   }
-  return rabbit.copyWith(level: level, xp: xp, stats: stats);
+  return rabbit.copyWith(
+    level: level,
+    xp: xp,
+    stats: stats,
+    pendingStatPoints: pending,
+  );
+}
+
+Rabbit assignBonusStat(Rabbit rabbit, StatKind kind) {
+  if (rabbit.pendingStatPoints <= 0) {
+    throw StateError('No bonus points to assign');
+  }
+  final stats = switch (kind) {
+    StatKind.power => rabbit.stats.copyWith(power: rabbit.stats.power + 1),
+    StatKind.speed => rabbit.stats.copyWith(speed: rabbit.stats.speed + 1),
+    StatKind.charm => rabbit.stats.copyWith(charm: rabbit.stats.charm + 1),
+    StatKind.luck => rabbit.stats.copyWith(luck: rabbit.stats.luck + 1),
+  };
+  return rabbit.copyWith(
+    stats: stats,
+    pendingStatPoints: rabbit.pendingStatPoints - 1,
+  );
 }
 
 class ShopResult {
@@ -46,12 +69,12 @@ ShopResult buyCosmetic({
   if (rabbit.ownedCosmetics.contains(item.id)) {
     throw StateError('Already owned');
   }
-  if (profile.carrots < item.price) {
-    throw StateError('Not enough carrots');
+  if (profile.clovers < item.price) {
+    throw StateError('Not enough clovers');
   }
   final owned = [...rabbit.ownedCosmetics, item.id];
   return ShopResult(
-    profile: profile.copyWith(carrots: profile.carrots - item.price),
+    profile: profile.copyWith(clovers: profile.clovers - item.price),
     rabbit: rabbit.copyWith(ownedCosmetics: owned),
   );
 }
@@ -72,7 +95,7 @@ Rabbit equipCosmetic(Rabbit rabbit, CosmeticItem item) {
 class AdventureOutcome {
   const AdventureOutcome({
     required this.success,
-    required this.carrotReward,
+    required this.cloverReward,
     required this.xpReward,
     required this.lootId,
     required this.summary,
@@ -81,7 +104,7 @@ class AdventureOutcome {
   });
 
   final bool success;
-  final int carrotReward;
+  final int cloverReward;
   final int xpReward;
   final String? lootId;
   final String summary;
@@ -95,15 +118,15 @@ AdventureOutcome resolveAdventure({
   required AdventureDefinition adventure,
   required Random rng,
 }) {
-  if (profile.carrots < adventure.carrotCost) {
-    throw StateError('Not enough carrots');
+  if (profile.clovers < adventure.cloverCost) {
+    throw StateError('Not enough clovers');
   }
   final powerOk = rabbit.stats.power >= adventure.powerReq;
   final speedOk = rabbit.stats.speed >= adventure.speedReq;
   final luckRoll = rng.nextInt(20) + rabbit.stats.luck;
   final success = powerOk && speedOk && luckRoll >= 10;
 
-  var nextProfile = profile.copyWith(carrots: profile.carrots - adventure.carrotCost);
+  var nextProfile = profile.copyWith(clovers: profile.clovers - adventure.cloverCost);
   var nextRabbit = rabbit;
   var reward = 0;
   var xp = 0;
@@ -111,9 +134,9 @@ AdventureOutcome resolveAdventure({
   String summary;
 
   if (success) {
-    reward = adventure.rewardCarrots + (rabbit.stats.luck ~/ 4);
+    reward = adventure.rewardClovers + (rabbit.stats.luck ~/ 4);
     xp = adventure.rewardXp;
-    nextProfile = nextProfile.copyWith(carrots: nextProfile.carrots + reward);
+    nextProfile = nextProfile.copyWith(clovers: nextProfile.clovers + reward);
     nextRabbit = applyXp(nextRabbit, xp);
     if (adventure.lootTable.isNotEmpty) {
       loot = adventure.lootTable[rng.nextInt(adventure.lootTable.length)];
@@ -130,7 +153,7 @@ AdventureOutcome resolveAdventure({
 
   return AdventureOutcome(
     success: success,
-    carrotReward: reward,
+    cloverReward: reward,
     xpReward: xp,
     lootId: loot,
     summary: summary,
@@ -162,14 +185,14 @@ DateOutcome tryDate({
   required String offspringId,
   required Random rng,
 }) {
-  if (profile.carrots < suitor.carrotCost) {
-    throw StateError('Not enough carrots');
+  if (profile.clovers < suitor.cloverCost) {
+    throw StateError('Not enough clovers');
   }
   if (rabbit.stats.charm < suitor.minCharm) {
     throw StateError('Not charming enough yet');
   }
 
-  final spend = profile.copyWith(carrots: profile.carrots - suitor.carrotCost);
+  final spend = profile.copyWith(clovers: profile.clovers - suitor.cloverCost);
   final chance = min(
     90,
     35 + (rabbit.stats.charm - suitor.minCharm) * 8 + rabbit.stats.luck * 2,
@@ -242,20 +265,20 @@ PvpOutcome resolvePvp({
   required Rabbit rabbit,
   required ArenaFighter opponent,
   required Random rng,
-  int entryFee = 3,
+  int entryFee = AppConstants.arenaEntryFee,
 }) {
-  if (profile.carrots < entryFee) {
-    throw StateError('Need $entryFee carrots to enter the arena');
+  if (profile.clovers < entryFee) {
+    throw StateError('Need $entryFee clovers to enter the arena');
   }
 
   final myScore = combatScore(rabbit.stats, rabbit.level, rng);
   final theirScore = combatScore(opponent.stats, opponent.level, rng);
   final won = myScore >= theirScore;
   final delta = won ? 18 : -12;
-  final carrotDelta = won ? 6 : 0;
+  final cloverDelta = won ? AppConstants.arenaWinClovers : 0;
 
   final next = profile.copyWith(
-    carrots: profile.carrots - entryFee + carrotDelta,
+    clovers: clampClovers(profile.clovers - entryFee + cloverDelta),
     arenaRating: max(0, profile.arenaRating + delta),
     arenaWins: profile.arenaWins + (won ? 1 : 0),
     arenaLosses: profile.arenaLosses + (won ? 0 : 1),
@@ -264,7 +287,7 @@ PvpOutcome resolvePvp({
   return PvpOutcome(
     won: won,
     summary: won
-        ? '${rabbit.name} outmaneuvered ${opponent.name}! (+$carrotDelta carrots, ${delta >= 0 ? '+' : ''}$delta rating)'
+        ? '${rabbit.name} outmaneuvered ${opponent.name}! (+$cloverDelta clovers, ${delta >= 0 ? '+' : ''}$delta rating)'
         : '${opponent.name} edged out ${rabbit.name}. Training awaits. ($delta rating)',
     profile: next,
     rabbit: applyXp(rabbit, won ? 32 : 14),

@@ -18,7 +18,7 @@ class ChallengeDefinition {
     required this.cadence,
     required this.metric,
     required this.target,
-    required this.carrotReward,
+    required this.cloverReward,
   });
 
   final String templateId;
@@ -28,7 +28,7 @@ class ChallengeDefinition {
   final ChallengeCadence cadence;
   final ChallengeMetric metric;
   final int target;
-  final int carrotReward;
+  final int cloverReward;
 }
 
 class ChallengeInstance {

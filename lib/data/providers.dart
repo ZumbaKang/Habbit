@@ -175,15 +175,15 @@ class ChallengeBoardNotifier extends AsyncNotifier<List<ChallengeInstance>> {
     try {
       final repo = ref.read(repositoryProvider);
       final profile = await repo.getProfile();
-      final next = rewards.claimCarrotReward(
+      final next = rewards.claimCloverReward(
         profile: profile,
         rewardId: challenge.id,
-        amount: challenge.definition.carrotReward,
+        amount: challenge.definition.cloverReward,
       );
       await repo.updateProfile(next);
       // Recompute from cache (no full day reload).
       state = AsyncData(await _load(forceDays: false));
-      return 'Claimed +${challenge.definition.carrotReward} carrots';
+      return 'Claimed +${challenge.definition.cloverReward} clovers';
     } catch (e) {
       state = AsyncData(previous);
       return e.toString().replaceFirst('Bad state: ', '');
@@ -195,7 +195,7 @@ class ChallengeBoardNotifier extends AsyncNotifier<List<ChallengeInstance>> {
     final claimable = previous.where((c) => c.claimable).toList();
     if (claimable.isEmpty) return 'No rewards ready to claim';
 
-    final total = claimable.fold<int>(0, (sum, c) => sum + c.definition.carrotReward);
+    final total = claimable.fold<int>(0, (sum, c) => sum + c.definition.cloverReward);
     state = AsyncData([
       for (final item in previous)
         if (item.claimable) item.copyWith(claimed: true) else item,
@@ -204,15 +204,15 @@ class ChallengeBoardNotifier extends AsyncNotifier<List<ChallengeInstance>> {
     try {
       final repo = ref.read(repositoryProvider);
       final profile = await repo.getProfile();
-      final next = rewards.claimCarrotRewards(
+      final next = rewards.claimCloverRewards(
         profile: profile,
         rewards: [
-          for (final c in claimable) (rewardId: c.id, amount: c.definition.carrotReward),
+          for (final c in claimable) (rewardId: c.id, amount: c.definition.cloverReward),
         ],
       );
       await repo.updateProfile(next);
       state = AsyncData(await _load(forceDays: false));
-      return 'Claimed ${claimable.length} rewards · +$total carrots';
+      return 'Claimed ${claimable.length} rewards · +$total clovers';
     } catch (e) {
       state = AsyncData(previous);
       return e.toString().replaceFirst('Bad state: ', '');
@@ -258,12 +258,14 @@ class HabitController {
       habitId: habit.id,
       completed: result.completed,
       carrotDelta: result.carrotDelta,
+      cloverDelta: result.cloverDelta,
     );
 
     if (result.completed) {
       var rabbit = await _repo.getActiveRabbit();
       rabbit = rpg.applyXp(rabbit, AppConstants.habitXp);
-      var message = '+${AppConstants.habitXp} XP';
+      var message =
+          '+${AppConstants.carrotsPerCompletion} carrot · +${AppConstants.cloversPerCompletion} clover · +${AppConstants.habitXp} XP';
 
       final habits = await _repo.getHabits();
       final scheduled = habits.where((h) => h.isScheduledOn(DateTime.now())).toList();
@@ -280,11 +282,13 @@ class HabitController {
         await _repo.updateProfile(
           profile.copyWith(
             carrots: rewards.clampCarrots(profile.carrots + AppConstants.perfectDayBonus),
+            clovers: rewards.clampClovers(profile.clovers + AppConstants.perfectDayClovers),
           ),
         );
         rabbit = rpg.applyXp(rabbit, AppConstants.perfectDayXp);
         message =
-            'Perfect day! +${AppConstants.perfectDayBonus} carrots · +${AppConstants.habitXp + AppConstants.perfectDayXp} XP';
+            'Perfect day! +${AppConstants.perfectDayBonus} carrots · +${AppConstants.perfectDayClovers} clovers · '
+            '+${AppConstants.habitXp + AppConstants.perfectDayXp} XP';
       }
 
       await _repo.upsertRabbit(rabbit);
@@ -356,13 +360,18 @@ class HabitController {
     final todayKey = dayKeyFor(DateTime.now());
     final profile = await _repo.getProfile();
     if (isEligibleForComeback(profile: profile, todayKey: todayKey)) {
-      final claimed = rewards.claimCarrotReward(
-        profile: profile,
-        rewardId: 'comeback:$todayKey',
-        amount: AppConstants.comebackBonus,
-      ).copyWith(lastActiveDayKey: todayKey);
+      final claimed = rewards
+          .claimCloverReward(
+            profile: profile,
+            rewardId: 'comeback:$todayKey',
+            amount: AppConstants.comebackClovers,
+          )
+          .copyWith(
+            carrots: rewards.clampCarrots(profile.carrots + AppConstants.comebackBonus),
+            lastActiveDayKey: todayKey,
+          );
       await _repo.updateProfile(claimed);
-      return 'Welcome back! +${AppConstants.comebackBonus} carrots';
+      return 'Welcome back! +${AppConstants.comebackBonus} carrots · +${AppConstants.comebackClovers} clovers';
     }
     if (profile.lastActiveDayKey != todayKey) {
       await _repo.updateProfile(profile.copyWith(lastActiveDayKey: todayKey));
@@ -459,6 +468,19 @@ class RpgController {
   }
 
   Future<void> setActiveRabbit(String id) => _repo.setActiveRabbit(id);
+
+  Future<String> assignBonusStat(StatKind kind) async {
+    final rabbit = await _repo.getActiveRabbit();
+    final next = rpg.assignBonusStat(rabbit, kind);
+    await _repo.upsertRabbit(next);
+    final label = switch (kind) {
+      StatKind.power => 'Power',
+      StatKind.speed => 'Speed',
+      StatKind.charm => 'Charm',
+      StatKind.luck => 'Luck',
+    };
+    return '+1 $label invested';
+  }
 
   Future<List<ArenaFighter>> opponents() async {
     final profile = await _repo.getProfile();

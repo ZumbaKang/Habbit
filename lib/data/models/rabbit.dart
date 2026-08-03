@@ -75,6 +75,8 @@ class RabbitLoadout {
   }
 }
 
+enum StatKind { power, speed, charm, luck }
+
 class Rabbit {
   Rabbit({
     required this.id,
@@ -83,6 +85,7 @@ class Rabbit {
     this.loadout = const RabbitLoadout(),
     this.level = 1,
     this.xp = 0,
+    this.pendingStatPoints = 0,
     this.ownedCosmetics = const ['fur_cream', 'hat_none', 'accessory_none'],
     this.inventory = const {},
     this.parentIds = const [],
@@ -96,6 +99,7 @@ class Rabbit {
   final RabbitLoadout loadout;
   final int level;
   final int xp;
+  final int pendingStatPoints;
   final List<String> ownedCosmetics;
   final Map<String, int> inventory;
   final List<String> parentIds;
@@ -109,6 +113,7 @@ class Rabbit {
     RabbitLoadout? loadout,
     int? level,
     int? xp,
+    int? pendingStatPoints,
     List<String>? ownedCosmetics,
     Map<String, int>? inventory,
     List<String>? parentIds,
@@ -122,6 +127,7 @@ class Rabbit {
       loadout: loadout ?? this.loadout,
       level: level ?? this.level,
       xp: xp ?? this.xp,
+      pendingStatPoints: pendingStatPoints ?? this.pendingStatPoints,
       ownedCosmetics: ownedCosmetics ?? this.ownedCosmetics,
       inventory: inventory ?? this.inventory,
       parentIds: parentIds ?? this.parentIds,
@@ -136,6 +142,7 @@ class Rabbit {
         'loadout': loadout.toJson(),
         'level': level,
         'xp': xp,
+        'pendingStatPoints': pendingStatPoints,
         'ownedCosmetics': ownedCosmetics,
         'inventory': inventory,
         'parentIds': parentIds,
@@ -163,6 +170,7 @@ class Rabbit {
       loadout: RabbitLoadout.fromJson((json['loadout'] as Map?)?.cast<String, dynamic>()),
       level: (json['level'] as num?)?.toInt() ?? 1,
       xp: (json['xp'] as num?)?.toInt() ?? 0,
+      pendingStatPoints: (json['pendingStatPoints'] as num?)?.toInt() ?? 0,
       ownedCosmetics: cosmetics,
       inventory: inventory,
       parentIds: parents,

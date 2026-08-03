@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/carrot_chip.dart';
 import '../../core/widgets/meadow_background.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/providers.dart';
 import '../../data/rpg/adventure_catalog.dart';
 
@@ -56,14 +56,14 @@ class _AdventureScreenState extends ConsumerState<AdventureScreen> {
                   ),
                 ),
                 profile.when(
-                  data: (p) => CarrotChip(count: p.carrots),
-                  loading: () => const CarrotChip(count: 0),
-                  error: (_, __) => const CarrotChip(count: 0),
+                  data: (p) => WalletChips(carrots: p.carrots, clovers: p.clovers, compact: true),
+                  loading: () => const WalletChips(carrots: 0, clovers: 0, compact: true),
+                  error: (_, __) => const WalletChips(carrots: 0, clovers: 0, compact: true),
                 ),
               ],
             ),
             Text(
-              'Send your rabbit out for loot and XP. Higher Power/Speed/Luck improve odds.',
+              'Spend clovers to send your rabbit out for loot and XP. Higher Power/Speed/Luck improve odds.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HabbitColors.inkMuted),
             ),
             if (_banner != null) ...[
@@ -100,8 +100,8 @@ class _AdventureScreenState extends ConsumerState<AdventureScreen> {
                       Text(adventure.blurb),
                       const SizedBox(height: 8),
                       Text(
-                        'Needs P${adventure.powerReq}+ / S${adventure.speedReq}+ · Cost ${adventure.carrotCost} carrots · '
-                        'Reward ~${adventure.rewardCarrots} + loot',
+                        'Needs P${adventure.powerReq}+ / S${adventure.speedReq}+ · Cost ${adventure.cloverCost} clovers · '
+                        'Reward ~${adventure.rewardClovers} clovers + loot',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: HabbitColors.inkMuted,
                             ),

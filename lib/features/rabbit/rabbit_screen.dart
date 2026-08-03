@@ -7,9 +7,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/challenge_logic.dart';
 import '../../core/utils/reward_logic.dart';
 import '../../core/utils/rpg_logic.dart';
-import '../../core/widgets/carrot_chip.dart';
+import '../../core/widgets/level_up_stat_sheet.dart';
 import '../../core/widgets/meadow_background.dart';
 import '../../core/widgets/rabbit_avatar.dart';
+import '../../core/widgets/wallet_chips.dart';
 import '../../data/models/challenge.dart';
 import '../../data/models/rabbit.dart';
 import '../../data/providers.dart';
@@ -75,7 +76,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                             ),
                       ),
                     ),
-                    CarrotChip(count: profile.carrots),
+                    WalletChips(carrots: profile.carrots, clovers: profile.clovers, compact: true),
                   ],
                 ),
                 Text(
@@ -110,6 +111,29 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                   ),
                   const SizedBox(height: 14),
                   _StatGrid(stats: rabbit.stats),
+                  if (rabbit.pendingStatPoints > 0) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.tonal(
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final kind = await showLevelUpStatSheet(
+                          context,
+                          rabbitName: rabbit.name,
+                          pendingPoints: rabbit.pendingStatPoints,
+                        );
+                        if (kind == null || !mounted) return;
+                        final msg =
+                            await ref.read(rpgControllerProvider).assignBonusStat(kind);
+                        if (!mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+                        );
+                      },
+                      child: Text(
+                        'Assign bonus stat (${rabbit.pendingStatPoints})',
+                      ),
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 14),
                 _CareBar(label: 'Hunger', value: profile.rabbitHunger / 100, color: HabbitColors.carrot),
@@ -130,13 +154,13 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                 Text('Play', style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 8),
                 _HubButton(
-                  title: 'Carrot Store',
-                  subtitle: 'Customize fur, hats, and accessories',
+                  title: 'Clover Shop',
+                  subtitle: 'Spend clovers on fur, hats, and accessories',
                   onTap: () => context.push('/rabbit/store'),
                 ),
                 _HubButton(
                   title: 'Adventures',
-                  subtitle: 'Earn loot and XP with Power & Speed',
+                  subtitle: 'Spend clovers for loot and XP',
                   onTap: () => context.push('/rabbit/adventures'),
                 ),
                 _HubButton(
@@ -146,7 +170,7 @@ class _RabbitScreenState extends ConsumerState<RabbitScreen> {
                 ),
                 _HubButton(
                   title: 'Arena PvP',
-                  subtitle: 'Publish your fighter and challenge others',
+                  subtitle: 'Entry fee in clovers — challenge others',
                   onTap: () => context.push('/rabbit/arena'),
                 ),
               ],

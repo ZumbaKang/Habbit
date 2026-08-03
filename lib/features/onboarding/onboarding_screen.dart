@@ -75,7 +75,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Complete habits to earn carrots, then share them with your companion.',
+                    'Complete habits to earn carrots for feeding and clovers for shop, dating, and arena play.',
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(color: HabbitColors.inkMuted),
                   ),

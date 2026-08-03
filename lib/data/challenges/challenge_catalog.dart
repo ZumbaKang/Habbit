@@ -11,7 +11,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.daily,
       metric: ChallengeMetric.habitCompletions,
       target: 3,
-      carrotReward: 2,
+      cloverReward: 2,
     ),
     ChallengeDefinition(
       templateId: 'daily_steps_10k',
@@ -21,7 +21,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.daily,
       metric: ChallengeMetric.steps,
       target: AppConstants.dailyStepGoal,
-      carrotReward: 4,
+      cloverReward: 4,
     ),
     ChallengeDefinition(
       templateId: 'daily_feed',
@@ -31,7 +31,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.daily,
       metric: ChallengeMetric.feedRabbit,
       target: 1,
-      carrotReward: 1,
+      cloverReward: 1,
     ),
     ChallengeDefinition(
       templateId: 'daily_carrots_5',
@@ -41,7 +41,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.daily,
       metric: ChallengeMetric.carrotsEarned,
       target: 5,
-      carrotReward: 2,
+      cloverReward: 2,
     ),
     ChallengeDefinition(
       templateId: 'daily_perfect',
@@ -51,7 +51,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.daily,
       metric: ChallengeMetric.perfectDays,
       target: 1,
-      carrotReward: 3,
+      cloverReward: 3,
     ),
   ];
 
@@ -64,7 +64,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.weekly,
       metric: ChallengeMetric.habitCompletions,
       target: 20,
-      carrotReward: 8,
+      cloverReward: 8,
     ),
     ChallengeDefinition(
       templateId: 'weekly_steps_5',
@@ -74,7 +74,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.weekly,
       metric: ChallengeMetric.stepGoalDays,
       target: 5,
-      carrotReward: 10,
+      cloverReward: 10,
     ),
     ChallengeDefinition(
       templateId: 'weekly_perfect_3',
@@ -84,7 +84,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.weekly,
       metric: ChallengeMetric.perfectDays,
       target: 3,
-      carrotReward: 9,
+      cloverReward: 9,
     ),
   ];
 
@@ -97,7 +97,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.seasonal,
       metric: ChallengeMetric.habitCompletions,
       target: 40,
-      carrotReward: 20,
+      cloverReward: 20,
     ),
     ChallengeDefinition(
       templateId: 'season_steps_10',
@@ -107,7 +107,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.seasonal,
       metric: ChallengeMetric.stepGoalDays,
       target: 10,
-      carrotReward: 25,
+      cloverReward: 25,
     ),
     ChallengeDefinition(
       templateId: 'season_feeds_15',
@@ -117,7 +117,7 @@ class ChallengeCatalog {
       cadence: ChallengeCadence.seasonal,
       metric: ChallengeMetric.feedRabbit,
       target: 15,
-      carrotReward: 18,
+      cloverReward: 18,
     ),
   ];
 }

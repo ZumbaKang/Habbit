@@ -13,16 +13,33 @@ void main() {
   });
 
   group('toggleCompletion', () {
-    test('earns a carrot when completing', () {
+    test('earns a carrot and clover when completing', () {
       final result = toggleCompletion(currentlyCompleted: false);
       expect(result.completed, isTrue);
       expect(result.carrotDelta, AppConstants.carrotsPerCompletion);
+      expect(result.cloverDelta, AppConstants.cloversPerCompletion);
     });
 
-    test('removes a carrot when uncompleting', () {
+    test('removes carrot and clover when uncompleting', () {
       final result = toggleCompletion(currentlyCompleted: true);
       expect(result.completed, isFalse);
       expect(result.carrotDelta, -AppConstants.carrotsPerCompletion);
+      expect(result.cloverDelta, -AppConstants.cloversPerCompletion);
+    });
+  });
+
+  group('buyStreakShield', () {
+    test('spends clovers not carrots', () {
+      final profile = UserProfile(
+        uid: 'u1',
+        carrots: 20,
+        clovers: 10,
+        createdAt: DateTime(2026, 8, 3),
+      );
+      final next = buyStreakShield(profile);
+      expect(next.clovers, 10 - AppConstants.streakShieldCost);
+      expect(next.carrots, 20);
+      expect(next.streakShields, 1);
     });
   });
 
